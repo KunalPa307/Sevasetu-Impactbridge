@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Super Admin Dashboard — SevaSetu | ImpactBridge</title>
+  <link rel="stylesheet" href="/css/tokens.css" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/dashboards.css" />
+</head>
+<body>
+  <div id="site-header-host"></div>
+  <div class="dashboard-shell">
+    <aside class="dashboard-sidebar">
+      <span class="sidebar-role-pill">Super Admin Governance</span>
+      <button type="button" class="sidebar-nav-btn active" data-tab="verifications">🛡️ NGO Verifications</button>
+      <button type="button" class="sidebar-nav-btn" data-tab="evidence">📸 Activity & Evidence</button>
+      <button type="button" class="sidebar-nav-btn" data-tab="campaigns">🎯 Campaign Moderation</button>
+      <button type="button" class="sidebar-nav-btn" data-tab="complaints">⚖️ Complaints & SOS</button>
+      <button type="button" class="sidebar-nav-btn" data-tab="users">👥 Users & Assistant</button>
+      <button type="button" class="sidebar-nav-btn" data-tab="audit">📜 Audit Logs</button>
+    </aside>
+
+    <main class="dashboard-main">
+      <h1>Platform Governance & Compliance Console</h1>
+      <div class="grid grid-4 mb-3">
+        <div class="kpi-card"><div class="kpi-label">Registered NGOs</div><div class="kpi-value" id="adm-ngos">0</div></div>
+        <div class="kpi-card"><div class="kpi-label">Pending Verifications</div><div class="kpi-value" id="adm-pend-v" style="color:var(--gold-dark);">0</div></div>
+        <div class="kpi-card"><div class="kpi-label">Pending Evidence</div><div class="kpi-value" id="adm-pend-e">0</div></div>
+        <div class="kpi-card"><div class="kpi-label">Open Complaints / SOS</div><div class="kpi-value" id="adm-comp" style="color:var(--danger);">0</div></div>
+      </div>
+
+      <section id="tab-verifications" class="tab-panel active">
+        <div class="card">
+          <h3>NGO Verification Queue</h3>
+          <p class="text-xs text-muted">Inspect uploaded registration records before granting or revoking verification. Every decision is audit-logged.</p>
+          <div id="adm-verif-list"></div>
+        </div>
+      </section>
+
+      <section id="tab-evidence" class="tab-panel">
+        <div class="card">
+          <h3>Activity & Evidence Review Queue</h3>
+          <div id="adm-evidence-list"></div>
+        </div>
+      </section>
+
+      <section id="tab-campaigns" class="tab-panel">
+        <div class="card">
+          <h3>Campaign Moderation</h3>
+          <div class="table-wrap" id="adm-campaigns-table"></div>
+        </div>
+      </section>
+
+      <section id="tab-complaints" class="tab-panel">
+        <div class="grid grid-2">
+          <div class="card"><h3>Complaints & Escalations</h3><div id="adm-complaints-list"></div></div>
+          <div class="card"><h3>Emergency SOS Monitor</h3><div id="adm-sos-list"></div></div>
+        </div>
+      </section>
+
+      <section id="tab-users" class="tab-panel">
+        <div class="grid grid-2">
+          <div class="card"><h3>Registered Platform Users</h3><div class="table-wrap" id="adm-users-table"></div></div>
+          <div class="card"><h3>Multilingual Assistant Content</h3><div id="adm-asst-list"></div></div>
+        </div>
+      </section>
+
+      <section id="tab-audit" class="tab-panel">
+        <div class="card">
+          <h3>Security & Administrative Audit Logs</h3>
+          <div class="table-wrap" id="adm-audit-table"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script src="/js/api.js"></script><script src="/js/auth.js"></script><script src="/js/i18n.js"></script><script src="/js/ui.js"></script><script src="/js/voice-assistant.js"></script><script src="/js/pwa.js"></script>
+  <script>
+    (async function () {
+      const { esc, formatINR, formatDate, verificationBadge, toast } = window.SevaUI;
+      const session = await window.SevaAuth.requirePageAuth(['super_admin']);
+      if (!session) return;
+
+      document.querySelectorAll('.sidebar-nav-btn[data-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.sidebar-nav-btn[data-tab]').forEach((b) => b.classList.remove('active'));
+          document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active'));
+          btn.classList.add('active');
+          document.getElementById(`tab-${btn.getAttribute('data-tab')}`).classList.add('active');
+        });
+      });
+
+      async function loadAll() {
+        const [ov, verifs, comps, sos, users, logs, asst] = await Promise.all([
+          window.SevaAPI.get('/api/admin/overview'),
+          window.SevaAPI.get('/api/admin/verifications'),
+          window.SevaAPI.get('/api/complaints/admin'),
+          window.SevaAPI.get('/api/sos/manage'),
+          window.SevaAPI.get('/api/admin/users'),
+          window.SevaAPI.get('/api/admin/audit-logs'),
+          window.SevaAPI.get('/api/assistant/config')
+        ]);
+
+        const st = ov.stats;
+        document.getElementById('adm-ngos').textContent = st.total_ngos;
+        document.getElementById('adm-pend-v').textContent = st.pending_verifications;
+        document.getElementById('adm-pend-e').textContent = st.pending_evidence_reviews;
+        document.getElementById('adm-comp').textContent = `${st.open_complaints} / ${st.active_sos}`;
+
+        document.getElementById('adm-verif-list').innerHTML = (verifs.verifications || []).map((n) => `
+          <div style="border-bottom:1px solid var(--border);padding:0.9rem 0;">
+            <div class="flex-between mb-1">
+              <div><strong>${esc(n.name)}</strong> (${esc(n.city)}, ${esc(n.state)}) · Reg: ${esc(n.registration_number || '—')}</div>
+              ${verificationBadge(n.verification_status)}
+            </div>
+            <div class="text-xs text-muted mb-1">Owner: ${esc(n.owner_name)} (${esc(n.owner_email)}) · Docs uploaded: ${(n.documents || []).length}</div>
+            <div class="flex gap-sm" style="flex-wrap:wrap;">
+              <button type="button" class="btn btn-sm btn-emerald v-act-btn" data-id="${n.id}" data-st="Verified">Approve & Verify</button>
+              <button type="button" class="btn btn-sm btn-gold v-act-btn" data-id="${n.id}" data-st="Additional Information Required">Request Info</button>
+              <button type="button" class="btn btn-sm btn-outline v-act-btn" data-id="${n.id}" data-st="Rejected">Reject</button>
+              <button type="button" class="btn btn-sm btn-sos v-act-btn" data-id="${n.id}" data-st="Suspended">Suspend</button>
+            </div>
+          </div>
+        `).join('');
+
+        document.querySelectorAll('.v-act-btn').forEach((b) => {
+          b.addEventListener('click', async () => {
+            const notes = prompt(`Review notes for status "${b.getAttribute('data-st')}":`, 'Reviewed statutory documents.');
+            if (notes === null) return;
+            await window.SevaAPI.put(`/api/admin/verifications/${b.getAttribute('data-id')}`, {
+              verification_status: b.getAttribute('data-st'),
+              review_notes: notes
+            });
+            toast('Verification updated & audit-logged.');
+            loadAll();
+          });
+        });
+
+        document.getElementById('adm-evidence-list').innerHTML = (ov.pending_evidence || []).map((a) => `
+          <div style="border-bottom:1px solid var(--border);padding:0.8rem 0;">
+            <div class="flex-between"><strong>${esc(a.title)}</strong>${verificationBadge(a.review_status)}</div>
+            <div class="text-xs text-muted mb-1">${esc(a.ngo_name)} · ${esc(a.location)} · Beneficiaries: ${a.reported_beneficiaries} · Evidence files: ${a.evidence_count}</div>
+            <div class="flex gap-sm">
+              <button type="button" class="btn btn-sm btn-emerald ev-btn" data-id="${a.id}" data-st="Approved">Approve</button>
+              <button type="button" class="btn btn-sm btn-gold ev-btn" data-id="${a.id}" data-st="Corrections Requested">Request Corrections</button>
+              <button type="button" class="btn btn-sm btn-outline ev-btn" data-id="${a.id}" data-st="Rejected">Reject</button>
+            </div>
+          </div>
+        `).join('');
+
+        document.querySelectorAll('.ev-btn').forEach((b) => {
+          b.addEventListener('click', async () => {
+            const notes = prompt('Evidence review note:', 'Checked evidence artifacts.');
+            if (notes === null) return;
+            await window.SevaAPI.put(`/api/admin/evidence/${b.getAttribute('data-id')}`, {
+              review_status: b.getAttribute('data-st'),
+              review_notes: notes
+            });
+            toast('Activity evidence reviewed.');
+            loadAll();
+          });
+        });
+
+        document.getElementById('adm-campaigns-table').innerHTML = `
+          <table><thead><tr><th>Campaign</th><th>NGO</th><th>Collected</th><th>Status</th><th>Moderate</th></tr></thead>
+          <tbody>${(ov.campaigns || []).map((c) => `
+            <tr>
+              <td>${esc(c.title)}</td><td>${esc(c.ngo_name)}</td><td>${formatINR(c.amount_collected)}</td>
+              <td><span class="badge badge-info">${esc(c.status)}</span></td>
+              <td class="flex gap-sm">
+                <button type="button" class="btn btn-sm btn-outline cm-btn" data-id="${c.id}" data-st="Flagged">Flag</button>
+                <button type="button" class="btn btn-sm btn-emerald cm-btn" data-id="${c.id}" data-st="Active">Activate</button>
+              </td>
+            </tr>
+          `).join('')}</tbody></table>
+        `;
+
+        document.querySelectorAll('.cm-btn').forEach((b) => {
+          b.addEventListener('click', async () => {
+            await window.SevaAPI.put(`/api/admin/campaigns/${b.getAttribute('data-id')}/moderate`, { status: b.getAttribute('data-st') });
+            toast('Campaign moderated.');
+            loadAll();
+          });
+        });
+
+        document.getElementById('adm-complaints-list').innerHTML = (comps.complaints || []).map((c) => `
+          <div style="border-bottom:1px solid var(--border);padding:0.75rem 0;">
+            <div class="flex-between"><strong class="mono">${esc(c.ticket_code)}</strong><span class="badge badge-pending">${esc(c.status)}</span></div>
+            <div class="text-xs text-muted">${esc(c.category)} · ${esc(c.escalation_level)}</div>
+            <p class="text-sm mb-1">${esc(c.subject)}: ${esc(c.description)}</p>
+            <button type="button" class="btn btn-sm btn-primary cmp-act-btn" data-id="${c.id}">Resolve / Escalate</button>
+          </div>
+        `).join('');
+
+        document.querySelectorAll('.cmp-act-btn').forEach((b) => {
+          b.addEventListener('click', async () => {
+            const resp = prompt('Admin response:', 'Reviewed and actioned by Compliance Desk.');
+            if (!resp) return;
+            await window.SevaAPI.put(`/api/complaints/${b.getAttribute('data-id')}`, {
+              status: 'Action Taken', escalation_level: 'Resolved', admin_response: resp
+            });
+            toast('Complaint updated.');
+            loadAll();
+          });
+        });
+
+        document.getElementById('adm-sos-list').innerHTML = (sos.emergencies || []).map((s) => `
+          <div style="border-bottom:1px solid var(--border);padding:0.75rem 0;">
+            <div class="flex-between"><strong class="mono">${esc(s.sos_code)}</strong><span class="badge badge-danger">${esc(s.status)}</span></div>
+            <div class="text-xs text-muted">${esc(s.category)} · ${esc(s.city)} · NGO: ${esc(s.assigned_ngo_name || 'Unassigned')}</div>
+            <p class="text-xs mb-0 mt-1">${esc(s.description)}</p>
+          </div>
+        `).join('');
+
+        document.getElementById('adm-users-table').innerHTML = `
+          <table><thead><tr><th>Name</th><th>Role</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody>${(users.users || []).map((u) => `
+            <tr>
+              <td><strong>${esc(u.name)}</strong><br/><span class="text-xs text-muted">${esc(u.email)}</span></td>
+              <td>${esc(u.role)}</td>
+              <td>${u.is_active ? '<span class="badge badge-verified">Active</span>' : '<span class="badge badge-danger">Disabled</span>'}</td>
+              <td>${u.role !== 'super_admin' ? `<button type="button" class="btn btn-sm btn-outline usr-tog" data-id="${u.id}" data-act="${u.is_active ? 0 : 1}">${u.is_active ? 'Deactivate' : 'Enable'}</button>` : '—'}</td>
+            </tr>
+          `).join('')}</tbody></table>
+        `;
+
+        document.querySelectorAll('.usr-tog').forEach((b) => {
+          b.addEventListener('click', async () => {
+            await window.SevaAPI.put(`/api/admin/users/${b.getAttribute('data-id')}/status`, { is_active: Number(b.getAttribute('data-act')) === 1 });
+            toast('User status updated.');
+            loadAll();
+          });
+        });
+
+        document.getElementById('adm-asst-list').innerHTML = (asst.languages || []).map((l) => `
+          <div style="border-bottom:1px solid var(--border);padding:0.65rem 0;">
+            <div class="flex-between"><strong>${esc(l.language_name)} (${esc(l.language_code)})</strong>
+            <button type="button" class="btn btn-sm btn-outline edit-lang-btn" data-code="${esc(l.language_code)}">Edit</button></div>
+            <div class="text-xs text-muted">${esc(l.welcome_message)}</div>
+          </div>
+        `).join('');
+
+        document.querySelectorAll('.edit-lang-btn').forEach((b) => {
+          b.addEventListener('click', async () => {
+            const code = b.getAttribute('data-code');
+            const item = (asst.languages || []).find((x) => x.language_code === code);
+            const welcome = prompt(`Welcome message (${code}):`, item.welcome_message);
+            if (!welcome) return;
+            await window.SevaAPI.put(`/api/admin/assistant-config/${code}`, {
+              welcome_message: welcome,
+              emergency_notice: item.emergency_notice
+            });
+            toast('Assistant message updated.');
+            loadAll();
+          });
+        });
+
+        document.getElementById('adm-audit-table').innerHTML = `
+          <table><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Entity</th><th>Details</th></tr></thead>
+          <tbody>${(logs.logs || []).map((l) => `
+            <tr>
+              <td class="text-xs">${formatDate(l.created_at)}</td>
+              <td class="text-xs">${esc(l.actor_name || 'System')} (${esc(l.actor_role)})</td>
+              <td class="mono text-xs">${esc(l.action)}</td>
+              <td class="text-xs">${esc(l.entity_type)} #${l.entity_id || '—'}</td>
+              <td class="text-xs text-muted">${esc(l.details)}</td>
+            </tr>
+          `).join('')}</tbody></table>
+        `;
+      }
+
+      loadAll();
+    })();
+  </script>
+</body>
+</html>

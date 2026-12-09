@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Beneficiary Dashboard — SevaSetu | ImpactBridge</title>
+  <link rel="stylesheet" href="/css/tokens.css" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/dashboards.css" />
+</head>
+<body>
+  <div id="site-header-host"></div>
+  <div class="dashboard-shell">
+    <aside class="dashboard-sidebar">
+      <span class="sidebar-role-pill">Beneficiary Portal</span>
+      <button type="button" class="sidebar-nav-btn active" data-tab="requests">📋 My Requests</button>
+      <button type="button" class="sidebar-nav-btn" data-tab="new">➕ Request Help</button>
+      <button type="button" class="sidebar-nav-btn" data-tab="sos">🚨 My SOS Alerts</button>
+      <button type="button" class="sidebar-nav-btn" data-tab="schemes">🏛️ Govt Schemes</button>
+      <a href="/pages/explore-ngos.html" class="sidebar-nav-btn">🔍 Nearby NGOs</a>
+    </aside>
+
+    <main class="dashboard-main">
+      <div class="flex-between mb-3">
+        <div>
+          <h1 id="ben-welcome">Beneficiary Assistance Workspace</h1>
+          <p class="text-sm text-muted">Your requests are protected by consent and strictly isolated from public/donor views.</p>
+        </div>
+        <button type="button" id="ben-sos-btn" class="btn btn-sos">🚨 Emergency SOS</button>
+      </div>
+
+      <section id="tab-requests" class="tab-panel active">
+        <div class="card">
+          <h3>Active & Past Assistance Requests</h3>
+          <div id="ben-requests-list" class="mt-2"></div>
+        </div>
+      </section>
+
+      <section id="tab-new" class="tab-panel">
+        <div class="card" style="max-width:700px;">
+          <h3>Submit a New Assistance Request</h3>
+          <form id="ben-req-form">
+            <div class="grid grid-2">
+              <div class="form-group"><label>Help Category *</label><select id="br-cat" class="form-control"><option>Education</option><option>Medical assistance</option><option>Food</option><option>Shelter</option><option>Financial support</option><option>Disaster relief</option><option>Other support</option></select></div>
+              <div class="form-group"><label>Urgency</label><select id="br-urg" class="form-control"><option>Normal</option><option>High</option><option>Urgent</option></select></div>
+            </div>
+            <div class="form-group"><label>Title *</label><input id="br-title" class="form-control" required /></div>
+            <div class="grid grid-2">
+              <div class="form-group"><label>City *</label><input id="br-city" class="form-control" required /></div>
+              <div class="form-group"><label>State / UT *</label><select id="br-state" class="form-control" required></select></div>
+            </div>
+            <div class="form-group"><label>Details *</label><textarea id="br-desc" class="form-control" rows="3" required></textarea></div>
+            <label class="text-xs flex gap-sm mb-2" style="align-items:center;"><input type="checkbox" id="br-consent" required /> I consent to private sharing with matched verified NGOs.</label>
+            <button type="submit" class="btn btn-emerald">Submit Request</button>
+          </form>
+        </div>
+      </section>
+
+      <section id="tab-sos" class="tab-panel">
+        <div class="card">
+          <h3>My Emergency SOS Submissions</h3>
+          <div id="ben-sos-list" class="mt-2"></div>
+        </div>
+      </section>
+
+      <section id="tab-schemes" class="tab-panel">
+        <div class="card">
+          <h3>Official Government Welfare Schemes</h3>
+          <div id="ben-schemes-list" class="grid grid-2 mt-2"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script src="/js/api.js"></script><script src="/js/auth.js"></script><script src="/js/i18n.js"></script><script src="/js/ui.js"></script><script src="/js/india-states.js"></script><script src="/js/voice-assistant.js"></script><script src="/js/pwa.js"></script>
+  <script>
+    (async function () {
+      const { esc, formatDate, toast } = window.SevaUI;
+      window.SevaStates.populateStateSelect('br-state', { placeholder: 'Select State / UT' });
+      const session = await window.SevaAuth.requirePageAuth(['beneficiary', 'super_admin']);
+      if (!session) return;
+      document.getElementById('ben-welcome').textContent = `Assistance Portal · ${session.user.name}`;
+      document.getElementById('ben-sos-btn').addEventListener('click', window.SevaUI.openSosModal);
+
+      document.querySelectorAll('.sidebar-nav-btn[data-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.sidebar-nav-btn[data-tab]').forEach((b) => b.classList.remove('active'));
+          document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active'));
+          btn.classList.add('active');
+          document.getElementById(`tab-${btn.getAttribute('data-tab')}`).classList.add('active');
+        });
+      });
+
+      const [reqData, sosData, schData] = await Promise.all([
+        window.SevaAPI.get('/api/assistance-requests/my'),
+        window.SevaAPI.get('/api/sos/my'),
+        window.SevaAPI.get('/api/schemes?audience=Beneficiaries')
+      ]);
+
+      const requests = reqData.requests || [];
+      document.getElementById('ben-requests-list').innerHTML = requests.length ? requests.map((r) => `
+        <div class="card mb-2" style="background:var(--bg);">
+          <div class="flex-between mb-1">
+            <div><strong class="mono">${esc(r.request_code)}</strong> · <strong>${esc(r.title)}</strong></div>
+            <span class="badge badge-info">${esc(r.status)}</span>
+          </div>
+          <div class="text-xs text-muted">${esc(r.category)} · ${esc(r.city)}, ${esc(r.state)} · Urgency: ${esc(r.urgency)} · ${formatDate(r.created_at)}</div>
+          <p class="text-sm mt-1">${esc(r.description)}</p>
+          <div class="alert alert-info mb-0 text-xs">
+            <strong>Matched NGO:</strong> ${esc(r.matched_ngo_name || 'Pending matching')}<br/>
+            <strong>NGO Response:</strong> ${esc(r.ngo_response || 'Under evaluation')}
+          </div>
+        </div>
+      `).join('') : '<div class="empty-state">No assistance requests submitted yet.</div>';
+
+      document.getElementById('ben-sos-list').innerHTML = (sosData.emergencies || []).map((s) => `
+        <div class="card mb-2">
+          <div class="flex-between"><strong class="mono">${esc(s.sos_code)}</strong><span class="badge badge-danger">${esc(s.status)}</span></div>
+          <div class="text-xs text-muted">${esc(s.category)} · ${esc(s.city)} · NGO: ${esc(s.assigned_ngo_name || 'Pending')}</div>
+          <p class="text-sm mb-0 mt-1">${esc(s.description)}</p>
+        </div>
+      `).join('') || '<div class="empty-state">No SOS alerts triggered.</div>';
+
+      document.getElementById('ben-schemes-list').innerHTML = (schData.schemes || []).map((s) => `
+        <div class="card" style="background:var(--bg);">
+          <h4>${esc(s.name)}</h4>
+          <p class="text-xs text-muted">${esc(s.ministry)} · Helpline: ${esc(s.helpline || '—')}</p>
+          <p class="text-sm">${esc(s.summary_simple)}</p>
+          <a href="${esc(s.official_portal_url)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline">Official Portal ↗</a>
+        </div>
+      `).join('');
+
+      document.getElementById('ben-req-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+          const res = await window.SevaAPI.post('/api/assistance-requests', {
+            category: document.getElementById('br-cat').value,
+            urgency: document.getElementById('br-urg').value,
+            title: document.getElementById('br-title').value,
+            city: document.getElementById('br-city').value,
+            state: document.getElementById('br-state').value,
+            description: document.getElementById('br-desc').value,
+            consent_given: document.getElementById('br-consent').checked
+          });
+          toast(`Submitted ${res.request.request_code}!`);
+          window.location.reload();
+        } catch (err) { toast(err.message, 'error'); }
+      });
+    })();
+  </script>
+</body>
+</html>

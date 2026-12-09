@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>I Need Help & Emergency SOS — SevaSetu | ImpactBridge</title>
+  <link rel="stylesheet" href="/css/tokens.css" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+</head>
+<body>
+  <div id="site-header-host"></div>
+  <main class="section-sm">
+    <div class="container">
+      <div class="alert alert-danger mb-3">
+        <div class="flex-between">
+          <div>
+            <strong>LIFE-THREATENING EMERGENCY? CALL OFFICIAL SERVICES IMMEDIATELY:</strong>
+            <div class="text-sm mt-1">National Emergency: <strong>112</strong> · Ambulance: <strong>108</strong> · Police/Women: <strong>100 / 181 / 1091</strong> · Childline: <strong>1098</strong> · Disaster: <strong>1078</strong></div>
+            <div class="text-xs">SevaSetu SOS alerts participating verified NGOs and is NOT a 24/7 emergency dispatch service.</div>
+          </div>
+          <button type="button" id="page-open-sos" class="btn btn-sos">🚨 Trigger Emergency SOS</button>
+        </div>
+      </div>
+
+      <div class="grid grid-2 mb-3">
+        <!-- Beneficiary Assistance Request -->
+        <div class="card">
+          <h2>Submit a Beneficiary Assistance Request</h2>
+          <p class="text-sm text-muted">Private & consent-protected. Only matched verified NGOs and platform administrators can review your request.</p>
+          <div id="ben-auth-hint" class="alert alert-info text-sm hidden"></div>
+          <form id="help-request-form">
+            <div class="grid grid-2">
+              <div class="form-group">
+                <label for="hr-cat">Type of Help Required *</label>
+                <select id="hr-cat" class="form-control" required>
+                  <option>Education</option><option>Medical assistance</option><option>Food</option>
+                  <option>Shelter</option><option>Financial support</option><option>Disaster relief</option><option>Other support</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="hr-urg">Urgency</label>
+                <select id="hr-urg" class="form-control"><option>Normal</option><option>High</option><option>Urgent</option></select>
+              </div>
+            </div>
+            <div class="form-group"><label for="hr-title">Request Title *</label><input id="hr-title" class="form-control" required placeholder="e.g., Textbooks & solar lamp for school children" /></div>
+            <div class="grid grid-2">
+              <div class="form-group"><label for="hr-city">City *</label><input id="hr-city" class="form-control" required placeholder="e.g., Nashik, Pune" /></div>
+              <div class="form-group"><label for="hr-state">State / UT *</label><select id="hr-state" class="form-control" required></select></div>
+            </div>
+            <div class="form-group"><label for="hr-desc">Details *</label><textarea id="hr-desc" class="form-control" rows="3" required placeholder="Describe what support is needed..."></textarea></div>
+            <div class="form-group"><label for="hr-doc">Supporting Document (Optional PDF/Image)</label><input id="hr-doc" class="form-control" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" /></div>
+            <label class="text-xs flex gap-sm mb-2" style="align-items:center;"><input type="checkbox" id="hr-consent" required /> I consent to SevaSetu sharing this request privately with matched verified NGOs for assistance evaluation.</label>
+            <button type="submit" class="btn btn-primary">Submit Assistance Request</button>
+          </form>
+        </div>
+
+        <!-- Track SOS / Official Helplines -->
+        <div class="flex" style="flex-direction:column;gap:1.25rem;">
+          <div class="card">
+            <h3>Track an SOS Ticket</h3>
+            <form id="sos-track-form" class="flex gap-sm">
+              <input id="sos-track-code" class="form-control mono" placeholder="e.g., SOS-2026-901" required />
+              <button type="submit" class="btn btn-outline">Check Status</button>
+            </form>
+            <div id="sos-track-result" class="mt-2"></div>
+          </div>
+
+          <div class="card">
+            <h3>Official Government Emergency Helplines</h3>
+            <div class="table-wrap" id="helplines-table"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Government Welfare Schemes & Public Service Connectivity -->
+      <div class="card">
+        <div class="flex-between mb-2">
+          <div>
+            <h2>Government Welfare Schemes & Official Portals</h2>
+            <p class="text-sm text-muted">Curated links to official Government of India portals. SevaSetu does not scrape government databases, certify eligibility, or claim government endorsement.</p>
+          </div>
+          <select id="scheme-aud-filter" class="form-control" style="width:auto;">
+            <option value="All">All Audiences</option>
+            <option value="Beneficiaries">For Citizens / Beneficiaries</option>
+            <option value="NGOs">For NGOs (Darpan / MCA)</option>
+          </select>
+        </div>
+        <div id="schemes-grid" class="grid grid-2"></div>
+      </div>
+    </div>
+  </main>
+  <div id="site-footer-host"></div>
+  <script src="/js/api.js"></script><script src="/js/auth.js"></script><script src="/js/i18n.js"></script><script src="/js/ui.js"></script><script src="/js/india-states.js"></script><script src="/js/voice-assistant.js"></script><script src="/js/pwa.js"></script>
+  <script>
+    (async function () {
+      const { esc, formatDate, toast } = window.SevaUI;
+      window.SevaStates.populateStateSelect('hr-state', { placeholder: 'Select State / UT' });
+      document.getElementById('page-open-sos').addEventListener('click', window.SevaUI.openSosModal);
+
+      const user = window.SevaAPI.getStoredUser();
+      const hint = document.getElementById('ben-auth-hint');
+      if (!user || (user.role !== 'beneficiary' && user.role !== 'super_admin')) {
+        hint.classList.remove('hidden');
+        hint.innerHTML = 'To submit and track private assistance requests securely, please <a href="/pages/login.html?next=/pages/i-need-help.html" style="text-decoration:underline;font-weight:700;">Log in</a> or <a href="/pages/register.html?role=beneficiary" style="text-decoration:underline;font-weight:700;">Register as a Beneficiary</a>.';
+      }
+
+      document.getElementById('help-request-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!window.SevaAPI.getToken()) return toast('Please log in as a Beneficiary first.', 'warning');
+        const fd = new FormData();
+        fd.append('category', document.getElementById('hr-cat').value);
+        fd.append('urgency', document.getElementById('hr-urg').value);
+        fd.append('title', document.getElementById('hr-title').value);
+        fd.append('city', document.getElementById('hr-city').value);
+        fd.append('state', document.getElementById('hr-state').value);
+        fd.append('description', document.getElementById('hr-desc').value);
+        fd.append('consent_given', document.getElementById('hr-consent').checked ? 'true' : 'false');
+        const file = document.getElementById('hr-doc').files[0];
+        if (file) fd.append('document', file);
+        try {
+          const res = await window.SevaAPI.post('/api/assistance-requests', fd);
+          toast(`Request ${res.request.request_code} submitted!`);
+          window.location.href = '/pages/dashboard-beneficiary.html';
+        } catch (err) { toast(err.message, 'error'); }
+      });
+
+      document.getElementById('sos-track-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+          const { sos } = await window.SevaAPI.get(`/api/sos/track/${encodeURIComponent(document.getElementById('sos-track-code').value.trim())}`);
+          document.getElementById('sos-track-result').innerHTML = `
+            <div class="alert alert-info mb-0 text-sm">
+              <strong>${esc(sos.sos_code)}</strong> · Status: <strong>${esc(sos.status)}</strong><br/>
+              Category: ${esc(sos.category)} · ${esc(sos.city)} ${sos.area ? `(${esc(sos.area)})` : ''}<br/>
+              Matched NGO: ${esc(sos.assigned_ngo_name || 'Pending match')}<br/>
+              Note: ${esc(sos.response_notes || 'Awaiting response')} · ${formatDate(sos.updated_at)}
+            </div>
+          `;
+        } catch (err) {
+          document.getElementById('sos-track-result').innerHTML = `<div class="alert alert-danger mb-0">${esc(err.message)}</div>`;
+        }
+      });
+
+      const helpData = await window.SevaAPI.get('/api/sos/helplines');
+      document.getElementById('helplines-table').innerHTML = `
+        <table><thead><tr><th>Service</th><th>Number</th></tr></thead>
+        <tbody>${(helpData.helplines || []).map((h) => `<tr><td>${esc(h.service)}<br/><span class="text-xs text-muted">${esc(h.availability)}</span></td><td><strong>${esc(h.number)}</strong></td></tr>`).join('')}</tbody></table>
+      `;
+
+      async function loadSchemes() {
+        const aud = document.getElementById('scheme-aud-filter').value;
+        const data = await window.SevaAPI.get(`/api/schemes?audience=${encodeURIComponent(aud)}`);
+        document.getElementById('schemes-grid').innerHTML = (data.schemes || []).map((s) => `
+          <div style="background:var(--bg);padding:1rem;border-radius:var(--radius-sm);border:1px solid var(--border);">
+            <div class="flex-between mb-1"><span class="badge badge-info">${esc(s.category)}</span><span class="badge badge-neutral">${esc(s.audience)}</span></div>
+            <h4>${esc(s.name)}</h4>
+            <div class="text-xs text-muted mb-1">${esc(s.ministry)} · Helpline: ${esc(s.helpline || '—')}</div>
+            <p class="text-sm mb-1">${esc(s.summary_simple)}</p>
+            <p class="text-xs text-muted mb-2"><strong>Eligibility note:</strong> ${esc(s.eligibility_summary)}</p>
+            <div class="flex-between">
+              <span class="text-xs text-muted">${esc(s.source_label)}</span>
+              <a href="${esc(s.official_portal_url)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline">Official Portal ↗</a>
+            </div>
+          </div>
+        `).join('');
+      }
+      document.getElementById('scheme-aud-filter').addEventListener('change', loadSchemes);
+      loadSchemes();
+    })();
+  </script>
+</body>
+</html>

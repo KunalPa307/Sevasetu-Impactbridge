@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Register with Email Verification — SevaSetu | ImpactBridge</title>
+  <link rel="stylesheet" href="/css/tokens.css" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+</head>
+<body>
+  <div id="site-header-host"></div>
+  <main class="section">
+    <div class="container" style="max-width:660px;">
+      <div class="card">
+        <h1>Create Your SevaSetu Account</h1>
+        <p class="text-sm text-muted">Join as a Donor/Citizen, Volunteer, Beneficiary, or NGO Administrator. Email OTP verification is required to activate new accounts.</p>
+
+        <div id="reg-step-1">
+          <button type="button" id="google-signup-btn" class="btn btn-outline btn-lg mb-2" style="width:100%;border-color:#CBD5E1;background:#FFFFFF;">
+            <img src="/assets/google-g.svg" alt="Google" width="24" height="24" />
+            <span>Sign Up with Google</span>
+          </button>
+
+          <div class="text-xs text-muted mb-2" style="text-align:center;">— OR REGISTER WITH EMAIL VERIFICATION —</div>
+
+          <form id="register-form">
+            <div class="form-group">
+              <label for="r-role">Account Role *</label>
+              <select id="r-role" class="form-control" required>
+                <option value="donor">Donor / Citizen</option>
+                <option value="volunteer">Volunteer</option>
+                <option value="beneficiary">Beneficiary (Seeking Assistance)</option>
+                <option value="ngo_admin">NGO Administrator</option>
+              </select>
+            </div>
+            <div class="grid grid-2">
+              <div class="form-group"><label for="r-name">Full Name *</label><input id="r-name" class="form-control" required /></div>
+              <div class="form-group"><label for="r-email">Email *</label><input id="r-email" class="form-control" type="email" required /></div>
+            </div>
+            <div class="grid grid-2">
+              <div class="form-group"><label for="r-pass">Password (min 8 chars) *</label><input id="r-pass" class="form-control" type="password" minlength="8" required /></div>
+              <div class="form-group"><label for="r-phone">Phone</label><input id="r-phone" class="form-control" placeholder="+91 ..." /></div>
+            </div>
+            <div class="grid grid-3">
+              <div class="form-group"><label for="r-city">City</label><input id="r-city" class="form-control" /></div>
+              <div class="form-group"><label for="r-state">State / UT</label><select id="r-state" class="form-control"></select></div>
+              <div class="form-group"><label for="r-lang">Preferred Language</label><select id="r-lang" class="form-control"><option value="en">English</option><option value="hi">हिन्दी</option><option value="mr">मराठी</option></select></div>
+            </div>
+            <button type="submit" id="reg-submit-btn" class="btn btn-emerald btn-lg" style="width:100%;">Send Email Verification OTP →</button>
+          </form>
+        </div>
+
+        <div id="reg-otp-step" class="hidden">
+          <div class="alert alert-info text-sm">
+            <strong>Step 2 · Verify Your Email Address</strong><br/>
+            A 6-digit verification code was sent to <strong id="reg-masked-email">your email</strong>. Valid for <span id="reg-otp-timer" class="mono">10:00</span>.
+          </div>
+
+          <div id="reg-dev-otp-box" class="alert alert-warning text-xs hidden"></div>
+
+          <form id="reg-otp-form">
+            <div class="form-group">
+              <label for="reg-otp-code">Enter 6-Digit Email OTP *</label>
+              <input id="reg-otp-code" class="form-control mono" type="text" inputmode="numeric" pattern="\d{6}" maxlength="6" autocomplete="one-time-code" required placeholder="6-digit OTP" style="font-size:1.3rem;letter-spacing:0.35em;text-align:center;font-weight:700;" />
+            </div>
+            <button type="submit" id="reg-otp-verify-btn" class="btn btn-emerald btn-lg" style="width:100%;">Verify Email &amp; Activate Account →</button>
+          </form>
+
+          <div class="flex-between mt-2">
+            <button type="button" id="reg-otp-back" class="btn btn-sm btn-outline">← Edit Registration Details</button>
+            <button type="button" id="reg-otp-resend" class="btn btn-sm btn-outline">↻ Resend Email OTP</button>
+          </div>
+        </div>
+
+        <p class="text-sm mt-2 mb-0">Already registered? <a href="/pages/login.html" style="text-decoration:underline;font-weight:700;">Log in</a></p>
+      </div>
+    </div>
+  </main>
+  <div id="site-footer-host"></div>
+  <script src="/js/api.js"></script><script src="/js/auth.js"></script><script src="/js/i18n.js"></script><script src="/js/ui.js"></script><script src="/js/india-states.js"></script><script src="/js/google-auth.js"></script><script src="/js/voice-assistant.js"></script><script src="/js/pwa.js"></script>
+  <script>
+    (function () {
+      const { esc, toast } = window.SevaUI;
+      const preRole = new URLSearchParams(window.location.search).get('role');
+      if (preRole) document.getElementById('r-role').value = preRole;
+      window.SevaStates.populateStateSelect('r-state', { placeholder: 'Select State / UT' });
+
+      let regChallengeId = '';
+      let timerId = null;
+
+      function startTimer(sec) {
+        if (timerId) clearInterval(timerId);
+        let rem = Number(sec || 600);
+        const el = document.getElementById('reg-otp-timer');
+        function render() {
+          const m = String(Math.floor(rem / 60)).padStart(2, '0');
+          const s = String(rem % 60).padStart(2, '0');
+          el.textContent = `${m}:${s}`;
+        }
+        render();
+        timerId = setInterval(() => {
+          rem = Math.max(0, rem - 1);
+          render();
+          if (rem === 0) clearInterval(timerId);
+        }, 1000);
+      }
+
+      function showRegOtp(res) {
+        regChallengeId = res.challenge_id;
+        document.getElementById('reg-masked-email').textContent = res.masked_email || 'your email';
+        document.getElementById('reg-step-1').classList.add('hidden');
+        document.getElementById('reg-otp-step').classList.remove('hidden');
+        document.getElementById('reg-otp-code').value = '';
+        document.getElementById('reg-otp-code').focus();
+        startTimer(res.expires_in_seconds || 600);
+
+        const devBox = document.getElementById('reg-dev-otp-box');
+        if (res.dev_otp) {
+          devBox.classList.remove('hidden');
+          devBox.innerHTML = `<strong>Development Email OTP (No SMTP configured):</strong> Enter code <span class="mono" style="font-weight:800;font-size:0.95rem;">${esc(res.dev_otp)}</span> below to verify your email.`;
+        } else {
+          devBox.classList.add('hidden');
+        }
+      }
+
+      window.SevaGoogleAuth.initGoogleSignIn({
+        buttonId: 'google-signup-btn',
+        roleGetter: () => document.getElementById('r-role').value,
+        onSuccess: (res) => {
+          window.location.href = window.SevaAuth.getDashboardPath(res.user.role);
+        }
+      });
+
+      document.getElementById('register-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('reg-submit-btn');
+        btn.disabled = true;
+        try {
+          const res = await window.SevaAPI.post('/api/auth/register', {
+            role: document.getElementById('r-role').value,
+            name: document.getElementById('r-name').value,
+            email: document.getElementById('r-email').value,
+            password: document.getElementById('r-pass').value,
+            phone: document.getElementById('r-phone').value,
+            city: document.getElementById('r-city').value,
+            state: document.getElementById('r-state').value,
+            preferred_language: document.getElementById('r-lang').value
+          });
+          if (res.email_verification_required) {
+            toast('Verification OTP generated for your email.');
+            showRegOtp(res);
+          } else if (res.token && res.user) {
+            window.SevaAPI.setSession(res.token, res.user);
+            window.location.href = window.SevaAuth.getDashboardPath(res.user.role);
+          }
+        } catch (err) {
+          toast(err.message, 'error');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      document.getElementById('reg-otp-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('reg-otp-verify-btn');
+        btn.disabled = true;
+        try {
+          const res = await window.SevaAPI.post('/api/auth/verify-registration-email', {
+            challenge_id: regChallengeId,
+            otp: document.getElementById('reg-otp-code').value.trim()
+          });
+          window.SevaAPI.setSession(res.token, res.user);
+          toast('Email verified & account created!');
+          window.location.href = window.SevaAuth.getDashboardPath(res.user.role);
+        } catch (err) {
+          toast(err.message, 'error');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      document.getElementById('reg-otp-resend').addEventListener('click', async () => {
+        if (!regChallengeId) return;
+        try {
+          const res = await window.SevaAPI.post('/api/auth/resend-registration-otp', { challenge_id: regChallengeId });
+          toast('Fresh email verification OTP sent.');
+          showRegOtp(res);
+        } catch (err) {
+          toast(err.message, 'error');
+        }
+      });
+
+      document.getElementById('reg-otp-back').addEventListener('click', () => {
+        if (timerId) clearInterval(timerId);
+        document.getElementById('reg-otp-step').classList.add('hidden');
+        document.getElementById('reg-step-1').classList.remove('hidden');
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Donation & All-NGO Transparency Tracker — SevaSetu | ImpactBridge</title>
+  <link rel="stylesheet" href="/css/tokens.css" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/motion.css" />
+</head>
+<body>
+  <div id="site-header-host"></div>
+  <main class="section-sm">
+    <div class="container">
+      <div class="flex-between mb-2">
+        <div>
+          <h1>Donation & All-NGO Transparency Tracker</h1>
+          <p class="text-muted">Track every connected NGO on SevaSetu and inspect the 6-stage journey of any contribution.</p>
+        </div>
+        <a href="#all-ngos" class="btn btn-primary">Jump to All-NGO Ledger ↓</a>
+      </div>
+
+      <!-- Platform Live Counts Bar -->
+      <div class="grid grid-4 mb-3">
+        <div class="card"><div class="text-xs text-muted">CONNECTED NGOs TRACKED</div><div style="font-size:1.65rem;font-weight:800;color:var(--navy);" id="tr-ngo-cnt">—</div></div>
+        <div class="card"><div class="text-xs text-muted">VOLUNTEERS ENROLLED</div><div style="font-size:1.65rem;font-weight:800;color:var(--navy);" id="tr-vol-cnt">—</div></div>
+        <div class="card"><div class="text-xs text-muted">STATES & UTs COVERED</div><div style="font-size:1.65rem;font-weight:800;color:var(--emerald-dark);" id="tr-state-cnt">—</div></div>
+        <div class="card"><div class="text-xs text-muted">TOTAL FUNDS TRACKED</div><div style="font-size:1.65rem;font-weight:800;color:var(--gold-dark);" id="tr-funds-cnt">—</div></div>
+      </div>
+
+      <div id="tracker-flow-host" class="mb-3"></div>
+
+      <div class="card mb-3">
+        <form id="tracker-search-form" class="flex gap-md" style="flex-wrap:wrap;align-items:flex-end;">
+          <div class="form-group" style="flex:1;min-width:260px;margin:0;">
+            <label for="tracker-ref">Enter Donation Reference ID or Receipt Number</label>
+            <input id="tracker-ref" class="form-control mono" type="text" placeholder="e.g., SEVA-UPI-2026-8801" required />
+          </div>
+          <button type="submit" class="btn btn-primary">Track Journey</button>
+          <button type="button" class="btn btn-outline sample-ref" data-ref="SEVA-UPI-2026-8801">Sample: ₹5,000 Education</button>
+          <button type="button" class="btn btn-outline sample-ref" data-ref="SEVA-UPI-2026-8802">Sample: ₹2,500 Healthcare</button>
+          <button type="button" class="btn btn-outline sample-ref" data-ref="SEVA-UPI-2026-8803">Sample: ₹1,000 Relief</button>
+        </form>
+      </div>
+
+      <div id="tracker-result-host" class="mb-3"></div>
+
+      <!-- Recent Donations Across All NGOs -->
+      <div id="tracker-flow-host" class="mb-3"></div>
+
+      <div class="card mb-3">
+        <h3>Recent Recorded Contributions Across Platform</h3>
+        <div class="table-wrap mt-2" id="recent-donations-table"></div>
+      </div>
+
+      <!-- Track ALL Connected NGOs (No Cap) -->
+      <section id="all-ngos" class="card">
+        <div class="flex-between mb-2">
+          <div>
+            <h2 style="margin:0;">All Connected NGOs Transparency Ledger (<span id="all-ngos-count">0</span>)</h2>
+            <p class="text-sm text-muted mb-0">Live tracking across 100% of NGOs enrolled on SevaSetu—never capped at 6.</p>
+          </div>
+          <div class="flex gap-sm">
+            <select id="tr-state-filter" class="form-control" style="width:auto;"></select>
+            <input id="tr-ngo-search" class="form-control" placeholder="Filter NGO name..." style="width:200px;" />
+          </div>
+        </div>
+        <div class="table-wrap" id="all-ngos-ledger-table"></div>
+      </section>
+    </div>
+  </main>
+  <div id="site-footer-host"></div>
+  <script src="/js/api.js"></script><script src="/js/auth.js"></script><script src="/js/i18n.js"></script><script src="/js/ui.js"></script><script src="/js/india-states.js"></script><script src="/js/motion-engine.js"></script><script src="/js/impact-flow-canvas.js"></script><script src="/js/voice-assistant.js"></script><script src="/js/pwa.js"></script>
+  <script>
+    (function () {
+      const { esc, formatINR, formatDate, disclosureBadge, verificationBadge, toast } = window.SevaUI;
+      window.SevaStates.populateStateSelect('tr-state-filter', { includeAll: true });
+
+      let allNgosRows = [];
+      let trackerFlowStop = null;
+
+      async function lookup(ref) {
+        const host = document.getElementById('tracker-result-host');
+        host.innerHTML = '<div class="skeleton"></div>';
+        try {
+          const { journey } = await window.SevaAPI.get(`/api/donations/lookup/${encodeURIComponent(ref)}`);
+          const d = journey.donation;
+          const fin = journey.financial_overview;
+
+          host.innerHTML = `
+            <div class="alert alert-info mb-3">
+              <strong>Disclosure Boundary:</strong> ${esc(journey.transparency_notice)}
+            </div>
+
+            <div class="grid grid-3 mb-3">
+              <div class="card card-navy">
+                <div class="text-xs" style="color:#94A3B8;">PAYMENT & RECEIPT DETAILS</div>
+                <div class="mono" style="font-size:1.15rem;font-weight:700;">${esc(d.reference_id)}</div>
+                <div style="font-size:1.85rem;font-weight:800;color:#2ECC71;margin:0.35rem 0;">${formatINR(d.amount)}</div>
+                <div class="text-xs mb-2" style="color:#CBD5E1;">
+                  Receipt No: <strong class="mono">${esc(d.receipt_number)}</strong><br/>
+                  Donor: <strong>${d.anonymous ? 'Anonymous Donor' : esc(d.donor_name)}</strong><br/>
+                  Method: ${esc(d.payment_method)} (${esc(d.upi_vpa_masked || 'UPI')})<br/>
+                  Status: <strong>${esc(d.payment_status)}</strong> ${d.is_simulated ? '(Simulated Test)' : ''}<br/>
+                  Date: ${formatDate(d.created_at)}
+                </div>
+                <a href="/api/donations/${d.id}/receipt.pdf" target="_blank" class="btn btn-sm btn-emerald" style="width:100%;">📄 Download Signed PDF Receipt</a>
+              </div>
+              <div class="card" style="grid-column:span 2;">
+                <div class="flex-between mb-1">
+                  <h3 style="margin:0;">NGO & Campaign Financial Ledger</h3>
+                  ${verificationBadge(d.ngo_verification_status)}
+                </div>
+                <div class="grid grid-2 text-xs mb-2" style="background:var(--bg);padding:0.75rem;border-radius:8px;gap:0.45rem;">
+                  <div><strong>NGO:</strong> <a href="/pages/ngo-details.html?id=${d.ngo_id}" style="text-decoration:underline;">${esc(d.ngo_name)}</a></div>
+                  <div><strong>Location:</strong> ${esc(d.ngo_city)}, ${esc(d.ngo_state)}</div>
+                  <div><strong>Reg. No:</strong> ${esc(d.ngo_registration_number || 'Not provided')}</div>
+                  <div><strong>Darpan ID:</strong> ${esc(d.ngo_darpan_id || 'Not linked')}</div>
+                  <div><strong>12A / 80G:</strong> ${esc(d.ngo_80g_status || '—')}</div>
+                  <div><strong>NGO UPI ID:</strong> <span class="mono">${esc(d.ngo_upi_id || '—')}</span></div>
+                  <div><strong>Contact:</strong> ${esc(d.ngo_contact_email || '—')} · ${esc(d.ngo_contact_phone || '—')}</div>
+                  <div><strong>Campaign:</strong> ${esc(d.campaign_title)}</div>
+                </div>
+                <div class="grid grid-4">
+                  <div><div class="text-xs text-muted">Target</div><strong>${formatINR(fin.campaign_target_inr)}</strong></div>
+                  <div><div class="text-xs text-muted">Collected</div><strong style="color:var(--emerald-dark);">${formatINR(fin.campaign_collected_inr)}</strong></div>
+                  <div><div class="text-xs text-muted">Reported Spent</div><strong>${formatINR(fin.reported_spent_inr)}</strong></div>
+                  <div><div class="text-xs text-muted">Remaining Bal.</div><strong>${formatINR(fin.remaining_recorded_balance_inr)}</strong></div>
+                </div>
+                <div class="mt-2 flex gap-sm" style="flex-wrap:wrap;">
+                  <span class="badge badge-neutral">Self-Reported</span>
+                  <span class="badge badge-pending">Documents Submitted</span>
+                  <span class="badge badge-info">Admin Reviewed</span>
+                  <span class="badge badge-verified">Independently Audited</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-2">
+              <div class="card">
+                <h3 class="mb-2">6-Step Reported Journey Timeline</h3>
+                <div class="timeline">
+                  ${journey.steps.map((s) => `
+                    <div class="timeline-step ${s.completed ? 'done' : ''}">
+                      <div class="flex-between mb-1">
+                        <strong>${s.step}. ${esc(s.title)}</strong>
+                        ${disclosureBadge(s.disclosure_level)}
+                      </div>
+                      <p class="text-sm text-muted mb-0">${esc(s.summary)}</p>
+                      ${s.timestamp ? `<div class="text-xs text-muted mt-1">Recorded: ${formatDate(s.timestamp)}</div>` : ''}
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+
+              <div class="flex" style="flex-direction:column;gap:1.25rem;">
+                <div class="card">
+                  <h3>Reported Expenses & Bills (${journey.utilisation_reports.length})</h3>
+                  ${journey.utilisation_reports.length ? journey.utilisation_reports.map((u) => `
+                    <div style="border-bottom:1px solid var(--border);padding:0.65rem 0;">
+                      <div class="flex-between"><strong>${esc(u.title)}</strong>${disclosureBadge(u.disclosure_level)}</div>
+                      <div class="text-xs text-muted">${formatINR(u.spent_amount)} · Vendor: ${esc(u.vendor_or_payee || '—')} · ${formatDate(u.expense_date)}</div>
+                      <p class="text-xs mb-0 mt-1">${esc(u.description)}</p>
+                    </div>
+                  `).join('') : '<p class="text-sm text-muted">No expense lines reported yet.</p>'}
+                </div>
+
+                <div class="card">
+                  <h3>Supporting Evidence & Activity Updates</h3>
+                  ${journey.evidence_records.map((ev) => `
+                    <div class="flex-between text-xs" style="border-bottom:1px solid var(--border);padding:0.5rem 0;">
+                      <span><strong>${esc(ev.evidence_type)}:</strong> ${esc(ev.title)}</span>
+                      ${disclosureBadge(ev.disclosure_level)}
+                    </div>
+                  `).join('') || '<p class="text-sm text-muted">No evidence records uploaded yet.</p>'}
+                </div>
+              </div>
+            </div>
+          `;
+        } catch (err) {
+          host.innerHTML = `<div class="alert alert-danger">${esc(err.message)}</div>`;
+          toast(err.message, 'error');
+        }
+      }
+
+      function renderAllNgosTable() {
+        const stFilter = document.getElementById('tr-state-filter').value;
+        const q = document.getElementById('tr-ngo-search').value.trim().toLowerCase();
+        const filtered = allNgosRows.filter((n) => {
+          const okState = stFilter === 'All' || (n.state || '').toLowerCase() === stFilter.toLowerCase();
+          const okQ = !q || n.name.toLowerCase().includes(q) || (n.city || '').toLowerCase().includes(q);
+          return okState && okQ;
+        });
+
+        document.getElementById('all-ngos-count').textContent = filtered.length;
+        document.getElementById('all-ngos-ledger-table').innerHTML = filtered.length ? `
+          <table>
+            <thead>
+              <tr>
+                <th>NGO & Location</th>
+                <th>Verification</th>
+                <th>Campaigns</th>
+                <th>Collected</th>
+                <th>Reported Spent</th>
+                <th>Remaining</th>
+                <th>Activities / Evidence</th>
+                <th>Inspect</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${filtered.map((n) => `
+                <tr>
+                  <td><strong>${esc(n.name)}</strong><br/><span class="text-xs text-muted">${esc(n.city)}, ${esc(n.state)} · ${esc(n.cause_category)}</span></td>
+                  <td>${verificationBadge(n.verification_status)}</td>
+                  <td>${n.campaigns_count}</td>
+                  <td><strong style="color:var(--emerald-dark);">${formatINR(n.funds_collected)}</strong></td>
+                  <td>${formatINR(n.reported_spent)}</td>
+                  <td>${formatINR(n.remaining_funds)}</td>
+                  <td>${n.approved_activities_count}/${n.activities_count} approved · ${n.evidence_count} files · ${n.impact_reports_count} reports</td>
+                  <td><a href="/pages/ngo-details.html?id=${n.id}" class="btn btn-sm btn-outline">Scorecard →</a></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        ` : '<div class="empty-state">No NGOs matched that state/search filter.</div>';
+      }
+
+      async function loadPlatformOverview() {
+        try {
+          const [analytics, recent] = await Promise.all([
+            window.SevaAPI.get('/api/impact-reports/analytics'),
+            window.SevaAPI.get('/api/donations/recent')
+          ]);
+          const t = analytics.totals || {};
+          document.getElementById('tr-ngo-cnt').textContent = `${t.verified_ngos || 0} / ${t.total_ngos || 0}`;
+          document.getElementById('tr-vol-cnt').textContent = t.total_volunteers_enrolled || 0;
+          document.getElementById('tr-state-cnt').textContent = t.states_covered || 0;
+          document.getElementById('tr-funds-cnt').textContent = formatINR(t.total_collected_inr || 0);
+
+          if (trackerFlowStop) trackerFlowStop();
+          trackerFlowStop = window.SevaFlowCanvas.renderRupeeFlow('tracker-flow-host', analytics);
+
+          allNgosRows = analytics.all_ngos_ledger || [];
+          renderAllNgosTable();
+
+          const donations = recent.donations || [];
+          document.getElementById('recent-donations-table').innerHTML = `
+            <table>
+              <thead><tr><th>Reference ID</th><th>Donor</th><th>NGO & Campaign</th><th>Amount</th><th>Actions</th></tr></thead>
+              <tbody>
+                ${donations.map((d) => `
+                  <tr>
+                    <td class="mono text-xs">${esc(d.reference_id)}<br/><span class="text-muted">${formatDate(d.created_at)}</span></td>
+                    <td>${esc(d.donor_name)}</td>
+                    <td><strong>${esc(d.ngo_name)}</strong><br/><span class="text-xs text-muted">${esc(d.campaign_title)}</span></td>
+                    <td><strong>${formatINR(d.amount)}</strong></td>
+                    <td class="flex gap-sm">
+                      <button type="button" class="btn btn-sm btn-primary pick-ref-btn" data-ref="${esc(d.reference_id)}">Inspect Journey</button>
+                      <a href="/api/donations/${d.id}/receipt.pdf" target="_blank" class="btn btn-sm btn-outline">Signed PDF</a>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          `;
+          document.querySelectorAll('.pick-ref-btn').forEach((b) => {
+            b.addEventListener('click', () => {
+              const r = b.getAttribute('data-ref');
+              document.getElementById('tracker-ref').value = r;
+              lookup(r);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+          });
+        } catch {}
+      }
+
+      document.getElementById('tracker-search-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        lookup(document.getElementById('tracker-ref').value.trim());
+      });
+
+      document.querySelectorAll('.sample-ref').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const ref = btn.getAttribute('data-ref');
+          document.getElementById('tracker-ref').value = ref;
+          lookup(ref);
+        });
+      });
+
+      document.getElementById('tr-state-filter').addEventListener('change', renderAllNgosTable);
+      document.getElementById('tr-ngo-search').addEventListener('input', renderAllNgosTable);
+
+      const initialRef = new URLSearchParams(window.location.search).get('ref') || 'SEVA-UPI-2026-8801';
+      document.getElementById('tracker-ref').value = initialRef;
+      lookup(initialRef);
+      loadPlatformOverview();
+      window.addEventListener('pageshow', loadPlatformOverview);
+      window.addEventListener('sevasetu:live', loadPlatformOverview);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) loadPlatformOverview(); });
+      setInterval(() => { if (!document.hidden) loadPlatformOverview(); }, 10000);
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,141 @@
+/* SevaMotion — Framer-inspired Spring Choreography & Micro-Interactions (Pure CSS3 + WAAPI) */
+
+[data-motion="fade-up"],
+[data-motion="stagger"] > * {
+  opacity: 0;
+  transform: perspective(900px) rotateX(7deg) translate3d(0, 20px, 0) scale(0.975);
+  transition: opacity 520ms cubic-bezier(0.22, 1, 0.36, 1),
+              transform 640ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+}
+
+[data-motion="fade-up"].is-inview,
+[data-motion="stagger"].is-inview > * {
+  opacity: 1;
+  transform: perspective(900px) rotateX(0deg) translate3d(0, 0, 0) scale(1);
+}
+
+/* 3D Interactive Tilt Card with Subtle Specular Sheen */
+.motion-tilt-card {
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 240ms ease;
+  overflow: hidden;
+}
+
+.motion-tilt-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    420px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(46, 204, 113, 0.13),
+    rgba(252, 163, 17, 0.05) 40%,
+    transparent 70%
+  );
+  opacity: 0;
+  transition: opacity 220ms ease;
+}
+
+.motion-tilt-card:hover::after {
+  opacity: 1;
+}
+
+/* Live Impact Pulse Dot & Marquee Ribbon */
+@keyframes pulseRing {
+  0% { transform: scale(0.85); opacity: 0.9; }
+  70% { transform: scale(1.9); opacity: 0; }
+  100% { transform: scale(1.9); opacity: 0; }
+}
+
+.live-pulse-dot {
+  position: relative;
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--emerald);
+}
+
+.live-pulse-dot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--emerald);
+  animation: pulseRing 1.9s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+}
+
+.pulse-ribbon {
+  background: var(--navy-deep);
+  color: #E2E8F0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 0.8rem;
+}
+
+.pulse-track {
+  display: inline-flex;
+  align-items: center;
+  gap: 2.25rem;
+  padding: 0.45rem 0;
+  animation: marqueeScroll 36s linear infinite;
+}
+
+.pulse-ribbon:hover .pulse-track {
+  animation-play-state: paused;
+}
+
+@keyframes marqueeScroll {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+/* Flow Canvas Container */
+.impact-flow-shell {
+  position: relative;
+  background: radial-gradient(circle at top right, #1B2D52 0%, #0D1629 70%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: var(--radius-lg);
+  padding: 1.25rem;
+  color: #FFFFFF;
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+
+.impact-flow-canvas {
+  width: 100%;
+  height: 330px;
+  display: block;
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.flow-tooltip {
+  position: absolute;
+  pointer-events: none;
+  background: rgba(13, 22, 41, 0.94);
+  color: #fff;
+  border: 1px solid var(--emerald);
+  border-radius: var(--radius-sm);
+  padding: 0.55rem 0.75rem;
+  font-size: 0.78rem;
+  box-shadow: var(--shadow-md);
+  z-index: 20;
+  max-width: 240px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-motion="fade-up"],
+  [data-motion="stagger"] > * {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  .pulse-track,
+  .live-pulse-dot::after {
+    animation: none !important;
+  }
+}

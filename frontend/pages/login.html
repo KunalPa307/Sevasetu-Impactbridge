@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Secure Login with OTP — SevaSetu | ImpactBridge</title>
+  <link rel="stylesheet" href="/css/tokens.css" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+</head>
+<body>
+  <div id="site-header-host"></div>
+  <main class="section">
+    <div class="container" style="max-width:880px;">
+      <div class="grid grid-2" style="align-items:start;">
+        <div class="card">
+          <h1>Sign In to SevaSetu</h1>
+          <p class="text-sm text-muted">Two-step login with 6-digit OTP verification protects your NGO, Donor, Volunteer, Beneficiary, and Admin workspace.</p>
+
+          <div id="credentials-step">
+            <button type="button" id="google-signin-btn" class="btn btn-outline btn-lg mb-2" style="width:100%;border-color:#CBD5E1;background:#FFFFFF;">
+              <img src="/assets/google-g.svg" alt="Google" width="24" height="24" />
+              <span>Continue with Google</span>
+            </button>
+
+            <div class="text-center text-xs text-muted mb-2" style="text-align:center;">— OR SIGN IN WITH EMAIL &amp; OTP —</div>
+
+            <form id="login-form">
+              <div class="form-group">
+                <label for="l-email">Email</label>
+                <input id="l-email" class="form-control" type="email" required autocomplete="email" placeholder="you@example.com" />
+              </div>
+              <div class="form-group">
+                <label for="l-pass">Password</label>
+                <input id="l-pass" class="form-control" type="password" required autocomplete="current-password" placeholder="Enter your password" />
+              </div>
+              <button type="submit" id="login-submit-btn" class="btn btn-primary btn-lg" style="width:100%;">Continue &amp; Send OTP →</button>
+            </form>
+            <div class="flex-between mt-2 text-sm">
+              <a href="/pages/register.html" style="text-decoration:underline;font-weight:700;">Create an account</a>
+              <button type="button" id="forgot-pw-btn" class="btn btn-sm btn-outline">Forgot Password?</button>
+            </div>
+          </div>
+
+          <div id="otp-step" class="hidden">
+            <div class="alert alert-info text-sm">
+              <strong>Step 2 · Security OTP Verification</strong><br/>
+              A 6-digit one-time passcode was generated for <strong id="otp-masked-email">your email</strong>. Valid for <span id="otp-timer" class="mono">05:00</span>.
+            </div>
+
+            <div id="dev-otp-notice" class="alert alert-warning text-xs hidden"></div>
+
+            <form id="otp-form">
+              <div class="form-group">
+                <label for="otp-code">Enter 6-Digit OTP *</label>
+                <input id="otp-code" class="form-control mono" type="text" inputmode="numeric" pattern="\d{6}" maxlength="6" autocomplete="one-time-code" required placeholder="6-digit OTP" style="font-size:1.3rem;letter-spacing:0.35em;text-align:center;font-weight:700;" />
+              </div>
+              <button type="submit" id="otp-verify-btn" class="btn btn-emerald btn-lg" style="width:100%;">Verify OTP &amp; Sign In →</button>
+            </form>
+
+            <div class="flex-between mt-2">
+              <button type="button" id="otp-back-btn" class="btn btn-sm btn-outline">← Change Account</button>
+              <button type="button" id="otp-resend-btn" class="btn btn-sm btn-outline">↻ Resend OTP</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="background:var(--surface-alt);">
+          <span class="badge badge-verified mb-1">Security &amp; Access Isolation</span>
+          <h3>Protected Two-Step Authentication</h3>
+          <ul class="text-sm text-muted" style="padding-left:1.1rem;display:flex;flex-direction:column;gap:0.55rem;">
+            <li><strong>No Pre-Filled Demo Credentials:</strong> Public one-click demo logins have been disabled to prevent unauthorized role switching.</li>
+            <li><strong>6-Digit Login OTP:</strong> After verifying your email &amp; password, a single-use SHA-256 hashed OTP (valid 5 minutes, locked after 5 failed tries) is required before issuing your session JWT.</li>
+            <li><strong>Strict Role Isolation:</strong> NGO Admins, Donors, Volunteers, Beneficiaries, and Platform Admins are strictly separated in server middleware.</li>
+            <li><strong>New Here?</strong> <a href="/pages/register.html" style="text-decoration:underline;font-weight:700;">Register your own account</a> or <a href="/pages/ngo-register.html" style="text-decoration:underline;font-weight:700;">enroll your NGO</a>.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </main>
+  <div id="site-footer-host"></div>
+  <script src="/js/api.js"></script><script src="/js/auth.js"></script><script src="/js/i18n.js"></script><script src="/js/ui.js"></script><script src="/js/india-states.js"></script><script src="/js/google-auth.js"></script><script src="/js/voice-assistant.js"></script><script src="/js/pwa.js"></script>
+  <script>
+    (function () {
+      const { esc, toast } = window.SevaUI;
+      const nextUrl = new URLSearchParams(window.location.search).get('next');
+      let currentChallengeId = '';
+      let timerHandle = null;
+
+      function startCountdown(seconds) {
+        if (timerHandle) clearInterval(timerHandle);
+        let rem = Number(seconds || 300);
+        const el = document.getElementById('otp-timer');
+        function draw() {
+          const m = String(Math.floor(rem / 60)).padStart(2, '0');
+          const s = String(rem % 60).padStart(2, '0');
+          el.textContent = `${m}:${s}`;
+        }
+        draw();
+        timerHandle = setInterval(() => {
+          rem = Math.max(0, rem - 1);
+          draw();
+          if (rem === 0) clearInterval(timerHandle);
+        }, 1000);
+      }
+
+      function showOtpStep(res) {
+        currentChallengeId = res.challenge_id;
+        document.getElementById('otp-masked-email').textContent = res.masked_email || 'your email';
+        document.getElementById('credentials-step').classList.add('hidden');
+        document.getElementById('otp-step').classList.remove('hidden');
+        document.getElementById('otp-code').value = '';
+        document.getElementById('otp-code').focus();
+        startCountdown(res.expires_in_seconds || 300);
+
+        const devBox = document.getElementById('dev-otp-notice');
+        if (res.dev_otp) {
+          devBox.classList.remove('hidden');
+          devBox.innerHTML = `<strong>Development OTP Delivery (No SMTP configured):</strong> Enter code <span class="mono" style="font-weight:800;font-size:0.95rem;">${esc(res.dev_otp)}</span> below to verify.`;
+        } else {
+          devBox.classList.add('hidden');
+        }
+      }
+
+      window.SevaGoogleAuth.initGoogleSignIn({
+        buttonId: 'google-signin-btn',
+        roleGetter: () => 'donor',
+        onSuccess: (res) => {
+          window.location.href = nextUrl || window.SevaAuth.getDashboardPath(res.user.role);
+        }
+      });
+
+      document.getElementById('login-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('login-submit-btn');
+        btn.disabled = true;
+        try {
+          const res = await window.SevaAPI.post('/api/auth/login', {
+            email: document.getElementById('l-email').value,
+            password: document.getElementById('l-pass').value
+          });
+          if (res.otp_required) {
+            toast('Password verified. Enter the 6-digit OTP to complete login.');
+            showOtpStep(res);
+          } else if (res.token && res.user) {
+            window.SevaAPI.setSession(res.token, res.user);
+            window.location.href = nextUrl || window.SevaAuth.getDashboardPath(res.user.role);
+          }
+        } catch (err) {
+          toast(err.message, 'error');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      document.getElementById('otp-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const otp = document.getElementById('otp-code').value.trim();
+        const btn = document.getElementById('otp-verify-btn');
+        btn.disabled = true;
+        try {
+          const res = await window.SevaAPI.post('/api/auth/verify-otp', {
+            challenge_id: currentChallengeId,
+            otp
+          });
+          window.SevaAPI.setSession(res.token, res.user);
+          toast(`OTP verified. Welcome, ${res.user.name}!`);
+          window.location.href = nextUrl || window.SevaAuth.getDashboardPath(res.user.role);
+        } catch (err) {
+          toast(err.message, 'error');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      document.getElementById('otp-resend-btn').addEventListener('click', async () => {
+        if (!currentChallengeId) return;
+        try {
+          const res = await window.SevaAPI.post('/api/auth/resend-otp', { challenge_id: currentChallengeId });
+          toast('New 6-digit OTP issued.');
+          showOtpStep(res);
+        } catch (err) {
+          toast(err.message, 'error');
+        }
+      });
+
+      document.getElementById('otp-back-btn').addEventListener('click', () => {
+        if (timerHandle) clearInterval(timerHandle);
+        currentChallengeId = '';
+        document.getElementById('otp-step').classList.add('hidden');
+        document.getElementById('credentials-step').classList.remove('hidden');
+      });
+
+      document.getElementById('forgot-pw-btn').addEventListener('click', async () => {
+        const email = prompt('Enter your registered email address to request a password reset token:', document.getElementById('l-email').value);
+        if (!email) return;
+        try {
+          const reqRes = await window.SevaAPI.post('/api/auth/forgot-password', { email });
+          const token = reqRes.dev_reset_token
+            ? prompt(`Dev Mode Reset Token generated:\n\n${reqRes.dev_reset_token}\n\nConfirm/paste reset token to set a new password:`, reqRes.dev_reset_token)
+            : prompt('Enter the password reset token sent to your email:');
+          if (!token) return;
+          const newPass = prompt('Enter your new password (min 8 characters):');
+          if (!newPass) return;
+          const resetRes = await window.SevaAPI.post('/api/auth/reset-password', { token, new_password: newPass });
+          toast(resetRes.message);
+        } catch (err) {
+          toast(err.message, 'error');
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Google">
+  <defs>
+    <clipPath id="g-shape">
+      <path d="M51.1 32.5c0-1.45-.13-2.85-.38-4.2H32v7.95h10.72c-.46 2.5-1.88 4.62-4.01 6.04v5.02h6.49c3.8-3.5 5.9-8.65 5.9-14.81z M32 52c5.4 0 9.93-1.79 13.24-4.85l-6.49-5.02c-1.79 1.2-4.08 1.92-6.75 1.92-5.19 0-9.59-3.5-11.16-8.21h-6.7v5.18C17.43 47.55 24.18 52 32 52z M20.84 35.84A11.96 11.96 0 0 1 20.2 32c0-1.33.23-2.62.64-3.84v-5.18h-6.7A19.97 19.97 0 0 0 12 32c0 3.22.77 6.27 2.14 9.02l6.7-5.18z M32 19.95c2.93 0 5.56 1.01 7.63 2.99l5.72-5.72C41.92 14.01 37.39 12 32 12c-7.82 0-14.57 4.45-17.86 10.98l6.7 5.18c1.57-4.71 5.97-8.21 11.16-8.21z"/>
+    </clipPath>
+    <linearGradient id="grad-red-yellow" x1="65%" y1="15%" x2="15%" y2="55%">
+      <stop offset="0%" stop-color="#FF3D2E"/>
+      <stop offset="55%" stop-color="#FF7A00"/>
+      <stop offset="100%" stop-color="#FFC400"/>
+    </linearGradient>
+    <linearGradient id="grad-yellow-green" x1="20%" y1="40%" x2="65%" y2="95%">
+      <stop offset="0%" stop-color="#FFC400"/>
+      <stop offset="50%" stop-color="#76D22D"/>
+      <stop offset="100%" stop-color="#1EC259"/>
+    </linearGradient>
+    <linearGradient id="grad-green-blue" x1="35%" y1="90%" x2="90%" y2="50%">
+      <stop offset="0%" stop-color="#1EC259"/>
+      <stop offset="55%" stop-color="#169CEB"/>
+      <stop offset="100%" stop-color="#2979FF"/>
+    </linearGradient>
+    <radialGradient id="blur-blend" cx="50%" cy="50%" r="55%">
+      <stop offset="60%" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.06"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Crisp white circular badge -->
+  <circle cx="32" cy="32" r="30" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>
+
+  <!-- Smooth gradient-blended Google G -->
+  <g clip-path="url(#g-shape)">
+    <rect x="8" y="8" width="48" height="48" fill="url(#grad-green-blue)"/>
+    <path d="M8 8 H54 L32 32 L8 36 Z" fill="url(#grad-red-yellow)"/>
+    <path d="M8 24 L32 32 L40 56 H8 Z" fill="url(#grad-yellow-green)"/>
+    <rect x="30" y="27" width="26" height="28" fill="url(#grad-green-blue)" opacity="0.92"/>
+    <rect x="8" y="8" width="48" height="48" fill="url(#blur-blend)"/>
+  </g>
+</svg>

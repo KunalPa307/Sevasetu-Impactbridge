@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NGO Details & Impact Scorecard — SevaSetu | ImpactBridge</title>
+  <link rel="stylesheet" href="/css/tokens.css" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/motion.css" />
+</head>
+<body>
+  <div id="site-header-host"></div>
+  <main class="section-sm">
+    <div class="container" id="ngo-detail-root">
+      <div class="skeleton"></div>
+    </div>
+  </main>
+  <div id="site-footer-host"></div>
+  <script src="/assets/vendor/chart.umd.js"></script>
+  <script src="/js/api.js"></script><script src="/js/auth.js"></script><script src="/js/i18n.js"></script><script src="/js/ui.js"></script><script src="/js/qr.js"></script><script src="/js/motion-engine.js"></script><script src="/js/impact-flow-canvas.js"></script><script src="/js/voice-assistant.js"></script><script src="/js/pwa.js"></script>
+  <script>
+    (async function () {
+      const { esc, formatINR, formatDate, verificationBadge, sevaCrestBadge, disclosureBadge, toast } = window.SevaUI;
+      const params = new URLSearchParams(window.location.search);
+      const id = params.get('id') || '1';
+      const root = document.getElementById('ngo-detail-root');
+
+      try {
+        const data = await window.SevaAPI.get(`/api/ngos/${id}`);
+        const { ngo, campaigns, activities, documents, impact_reports, verification_history, feedback, scorecard } = data;
+        const user = window.SevaAPI.getStoredUser();
+        const validInds = (scorecard.indicators || []).filter((i) => typeof i.score === 'number');
+        const avgIndScore = validInds.length
+          ? Math.round(validInds.reduce((s, i) => s + i.score, 0) / validInds.length)
+          : 0;
+        const ngoStars = avgIndScore >= 85 ? 5 : avgIndScore >= 70 ? 4 : avgIndScore >= 50 ? 3 : 2;
+
+        root.innerHTML = `
+          <div class="card card-navy mb-3">
+            <div class="flex-between" style="flex-wrap:wrap;gap:1rem;">
+              <div>
+                <div class="flex gap-sm mb-1">
+                  <span class="badge badge-neutral">${esc(ngo.cause_category)}</span>
+                  ${verificationBadge(ngo.verification_status)}
+                </div>
+                <h1 style="margin-bottom:0.35rem;">${esc(ngo.name)}</h1>
+                <p style="color:#CBD5E1;margin-bottom:0.5rem;">${esc(ngo.tagline || '')}</p>
+                <div class="text-xs" style="color:#94A3B8;">
+                  📍 ${esc(ngo.address || ngo.city)}, ${esc(ngo.city)}, ${esc(ngo.state)} · Founded ${esc(ngo.founded_year || '—')} · Last Admin Review: ${formatDate(ngo.last_reviewed_at)}
+                </div>
+              </div>
+              <div class="flex gap-sm" style="flex-wrap:wrap;align-items:center;">
+                ${ngo.verification_status === 'Verified'
+                  ? sevaCrestBadge({
+                      tier: 'VERIFIED IMPACT HONOUR',
+                      title: `${ngoStars}-Star Transparency Crest`,
+                      subtitle: `${avgIndScore}% Scorecard Average · ${scorecard.summary.activities_approved} Approved Drives`,
+                      stars: ngoStars
+                    })
+                  : ''}
+                <button type="button" id="save-ngo-btn" class="btn btn-outline">☆ Save NGO</button>
+                <a href="/pages/complaints.html?ngo=${ngo.id}" class="btn btn-gold">Report Issue</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-3 mb-3">
+            <div class="card" style="grid-column:span 2;">
+              <h3>Mission & Statutory Disclosures</h3>
+              <p>${esc(ngo.mission)}</p>
+              <div class="grid grid-2 text-sm" style="background:var(--bg);padding:1rem;border-radius:var(--radius-sm);">
+                <div><strong>Registration No:</strong> ${esc(ngo.registration_number || 'Not submitted')}</div>
+                <div><strong>NGO Darpan ID:</strong> ${esc(ngo.darpan_id || 'Not provided')} <a href="https://ngodarpan.gov.in/" target="_blank" rel="noopener noreferrer" class="text-xs">(Verify on Darpan ↗)</a></div>
+                <div><strong>MCA CIN:</strong> ${esc(ngo.mca_cin || 'N/A')}</div>
+                <div><strong>12A / 80G Status:</strong> ${esc(ngo.pan_80g_status)}</div>
+                <div><strong>Official UPI Handle:</strong> <span class="mono">${esc(ngo.upi_id || '—')}</span></div>
+                <div><strong>Gov. Portal Status:</strong> ${esc(ngo.government_sync_status)}</div>
+              </div>
+              ${ngo.review_notes ? `<div class="alert alert-info mt-2 mb-0"><strong>Latest Admin Review Note:</strong> ${esc(ngo.review_notes)}</div>` : ''}
+            </div>
+
+            <div class="card">
+              <h3>Impact Summary</h3>
+              <div class="grid" style="gap:0.65rem;">
+                <div class="flex-between"><span>Funds Collected</span><strong>${formatINR(scorecard.summary.funds_collected_inr)}</strong></div>
+                <div class="flex-between"><span>Reported Utilised</span><strong>${formatINR(scorecard.summary.reported_funds_utilised_inr)}</strong></div>
+                <div class="flex-between"><span>Approved Activities</span><strong>${scorecard.summary.activities_approved} / ${scorecard.summary.activities_total}</strong></div>
+                <div class="flex-between"><span>Reported Beneficiaries</span><strong>${scorecard.summary.reported_beneficiaries_reached.toLocaleString('en-IN')}</strong></div>
+                <div class="flex-between"><span>Active Volunteers</span><strong>${scorecard.summary.volunteers_participating}</strong></div>
+                <div class="flex-between"><span>Impact Reports</span><strong>${scorecard.summary.published_impact_reports}</strong></div>
+              </div>
+              <div class="mt-2" style="border-top:1px solid var(--border);padding-top:0.75rem;display:flex;gap:0.75rem;align-items:center;">
+                <div id="ngo-profile-qr"></div>
+                <div class="text-xs text-muted"><strong>Scan from Phone:</strong> Opens full NGO details, statutory verification & UPI checkout.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Governance, Leadership & Financial Overhead Breakdown -->
+          <div class="grid grid-2 mb-3">
+            <div class="card">
+              <h3>Governing Board & Leadership</h3>
+              <div class="grid" style="gap:0.65rem;">
+                ${(ngo.leadership || []).map((ld) => `
+                  <div style="background:var(--bg);padding:0.75rem;border-radius:8px;border:1px solid var(--border);">
+                    <div class="flex-between"><strong>${esc(ld.name)}</strong><span class="badge badge-info">${esc(ld.role)}</span></div>
+                    <div class="text-xs text-muted mt-1">${esc(ld.note || '')}</div>
+                  </div>
+                `).join('')}
+              </div>
+              <div class="mt-2">
+                <a href="/assets/docs/sample-disclosure.pdf" target="_blank" class="btn btn-sm btn-outline">📄 View Sample Statutory / Audit Disclosure (PDF)</a>
+              </div>
+            </div>
+            <div class="card">
+              <h3>Reported Financial Allocation Breakdown</h3>
+              <p class="text-xs text-muted">Self-reported annual spend split between direct programme delivery, admin, and fundraising.</p>
+              <div style="max-width:260px;margin:0 auto;">
+                <canvas id="ngo-overhead-chart" height="220"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Transparent Formula-Driven Impact Scorecard + 5-Axis Radar -->
+          <div class="card mb-3">
+            <div class="flex-between mb-2">
+              <div>
+                <h3>Transparent Impact Scorecard</h3>
+                <p class="text-sm text-muted">Every indicator shows its exact calculation formula—visualized on a 5-axis transparency radar.</p>
+              </div>
+            </div>
+            <div class="grid grid-3" style="align-items:center;">
+              <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--bg);border-radius:var(--radius-md);padding:0.75rem;border:1px solid var(--border);">
+                <canvas id="ngo-radar-canvas"></canvas>
+                <span class="text-xs text-muted">5-Axis Transparency Radar</span>
+              </div>
+              <div class="grid grid-2" style="grid-column:span 2;">
+              ${scorecard.indicators.map((ind) => `
+                <div style="background:var(--bg);padding:0.9rem;border-radius:var(--radius-sm);border:1px solid var(--border);">
+                  <div class="flex-between mb-1">
+                    <strong>${esc(ind.label)}</strong>
+                    <span class="badge badge-info">${ind.score === null ? 'N/A' : `${ind.score}%`} · ${esc(ind.status_label)}</span>
+                  </div>
+                  <div class="progress-track mb-1"><div class="progress-fill" style="width:${ind.score || 0}%"></div></div>
+                  <p class="text-xs text-muted mb-0"><strong>Formula:</strong> ${esc(ind.methodology)}</p>
+                </div>
+              `).join('')}
+              </div>
+            </div>
+            <p class="text-xs text-muted mt-2 mb-0">${esc(scorecard.disclaimer)}</p>
+          </div>
+
+          <!-- Ongoing Campaigns -->
+          <h3 class="mb-2">Campaigns (${campaigns.length})</h3>
+          <div class="grid grid-3 mb-3">
+            ${campaigns.length ? campaigns.map((c) => {
+              const pct = Math.min(100, Math.round((c.amount_collected / c.target_amount) * 100));
+              return `
+                <div class="card">
+                  <span class="badge badge-info mb-1">${esc(c.category)}</span>
+                  <h4>${esc(c.title)}</h4>
+                  <p class="text-sm text-muted">${esc(c.description.slice(0, 100))}...</p>
+                  <div class="flex-between text-xs mb-1"><strong>${formatINR(c.amount_collected)}</strong><span>Goal ${formatINR(c.target_amount)}</span></div>
+                  <div class="progress-track mb-2"><div class="progress-fill" style="width:${pct}%"></div></div>
+                  <div class="flex gap-sm">
+                    <a href="/pages/donate.html?campaign=${c.id}" class="btn btn-sm btn-emerald">Donate</a>
+                    <a href="/pages/campaign-details.html?id=${c.id}" class="btn btn-sm btn-outline">Details</a>
+                  </div>
+                </div>
+              `;
+            }).join('') : '<div class="empty-state">No campaigns published yet.</div>'}
+          </div>
+
+          <!-- Verification History, Activities & Published Reports -->
+          <div class="grid grid-2 mb-3">
+            <div class="card">
+              <h3>Documents & Verification History</h3>
+              <div class="table-wrap mb-2">
+                <table>
+                  <thead><tr><th>Document</th><th>Type</th><th>Review Status</th></tr></thead>
+                  <tbody>
+                    ${documents.length ? documents.map((d) => `<tr><td>${esc(d.title)}</td><td>${esc(d.doc_type)}</td><td>${verificationBadge(d.review_status)}</td></tr>`).join('') : '<tr><td colspan="3">No documents uploaded.</td></tr>'}
+                  </tbody>
+                </table>
+              </div>
+              <h4 class="text-sm">Review Audit Trail</h4>
+              ${verification_history.map((v) => `<div class="text-xs text-muted mb-1">• ${formatDate(v.created_at)}: <strong>${esc(v.new_status)}</strong> — ${esc(v.notes)}</div>`).join('') || '<div class="text-xs text-muted">No review entries yet.</div>'}
+            </div>
+
+            <div class="card">
+              <h3>Published Impact & Activity Reports</h3>
+              ${impact_reports.map((r) => `
+                <div style="border-bottom:1px solid var(--border);padding-bottom:0.75rem;margin-bottom:0.75rem;">
+                  <div class="flex-between"><strong>${esc(r.title)}</strong>${disclosureBadge(r.disclosure_level)}</div>
+                  <div class="text-xs text-muted">${esc(r.report_type)} · ${esc(r.reporting_period)} · Reached ${r.beneficiaries_reached}</div>
+                  <p class="text-sm mb-0 mt-1">${esc(r.summary)}</p>
+                </div>
+              `).join('') || '<div class="text-sm text-muted">No impact reports published yet.</div>'}
+              <h4 class="text-sm mt-2">Recent Field Activities</h4>
+              ${activities.map((a) => `<div class="text-xs mb-1">• <strong>${esc(a.title)}</strong> (${formatDate(a.activity_date)}) — ${verificationBadge(a.review_status)}</div>`).join('') || '<div class="text-xs text-muted">No field activities logged yet.</div>'}
+            </div>
+          </div>
+
+          <!-- Community Feedback -->
+          <div class="card">
+            <div class="flex-between mb-2">
+              <h3>Community & Beneficiary Feedback</h3>
+            </div>
+            <div class="grid grid-2">
+              <div>
+                ${feedback.length ? feedback.map((f) => `
+                  <div style="border-bottom:1px solid var(--border);padding:0.65rem 0;">
+                    <div class="flex-between"><strong>${esc(f.author_name)} <span class="badge badge-neutral">${esc(f.author_role)}</span></strong><span>${'★'.repeat(f.rating)}${'☆'.repeat(5 - f.rating)}</span></div>
+                    <p class="text-sm mb-0 mt-1">${esc(f.comment)}</p>
+                  </div>
+                `).join('') : '<div class="text-sm text-muted">No published feedback yet.</div>'}
+              </div>
+              <form id="ngo-feedback-form">
+                <h4>Share Feedback</h4>
+                ${user ? `
+                  <div class="form-group">
+                    <label for="fb-rating">Rating</label>
+                    <select id="fb-rating" class="form-control"><option value="5">5 — Excellent Transparency</option><option value="4">4 — Good</option><option value="3">3 — Satisfactory</option><option value="2">2 — Needs Improvement</option><option value="1">1 — Concern</option></select>
+                  </div>
+                  <div class="form-group">
+                    <label for="fb-comment">Feedback</label>
+                    <textarea id="fb-comment" class="form-control" rows="3" required placeholder="Share your experience with this NGO..."></textarea>
+                  </div>
+                  <label class="text-xs flex gap-sm mb-2" style="align-items:center;"><input type="checkbox" id="fb-anon" /> Post anonymously</label>
+                  <button type="submit" class="btn btn-primary btn-sm">Submit Feedback</button>
+                ` : '<p class="text-sm text-muted"><a href="/pages/login.html" style="text-decoration:underline;">Log in</a> to submit verified donor, volunteer, or beneficiary feedback.</p>'}
+              </form>
+            </div>
+          </div>
+        `;
+
+        document.getElementById('save-ngo-btn')?.addEventListener('click', async () => {
+          if (!window.SevaAPI.getToken()) return toast('Please log in to save favourite NGOs.', 'warning');
+          try {
+            const res = await window.SevaAPI.post('/api/saved/toggle', { item_type: 'ngo', item_id: ngo.id });
+            toast(res.saved ? 'NGO saved to your dashboard favourites.' : 'Removed from saved NGOs.');
+          } catch (err) { toast(err.message, 'error'); }
+        });
+
+        window.SevaFlowCanvas.renderScorecardRadar('ngo-radar-canvas', scorecard.indicators);
+        if (window.Chart && ngo.financial_breakdown) {
+          const fb = ngo.financial_breakdown;
+          new Chart(document.getElementById('ngo-overhead-chart'), {
+            type: 'doughnut',
+            data: {
+              labels: [`Programmes (${fb.program_allocation_pct}%)`, `Admin Overhead (${fb.admin_overhead_pct}%)`, `Fundraising (${fb.fundraising_pct}%)`],
+              datasets: [{
+                data: [fb.program_allocation_pct, fb.admin_overhead_pct, fb.fundraising_pct],
+                backgroundColor: ['#2ECC71', '#14213D', '#FCA311'],
+                borderWidth: 2
+              }]
+            },
+            options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+          });
+        }
+        window.SevaAPI.get('/api/network-info').then((net) => {
+          const origin = net.scan_origin || window.location.origin;
+          window.SevaQR.renderScannableQr('ngo-profile-qr', `${origin}/pages/qr-pay.html?ngo=${ngo.id}`, 92);
+        }).catch(() => {
+          window.SevaQR.renderScannableQr('ngo-profile-qr', `${window.location.origin}/pages/qr-pay.html?ngo=${ngo.id}`, 92);
+        });
+
+        document.getElementById('ngo-feedback-form')?.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          try {
+            await window.SevaAPI.post('/api/feedback', {
+              ngo_id: ngo.id,
+              rating: Number(document.getElementById('fb-rating').value),
+              comment: document.getElementById('fb-comment').value,
+              is_anonymous: document.getElementById('fb-anon').checked
+            });
+            toast('Feedback submitted!');
+            window.location.reload();
+          } catch (err) { toast(err.message, 'error'); }
+        });
+      } catch (err) {
+        root.innerHTML = `<div class="alert alert-danger">${esc(err.message)}</div>`;
+      }
+    })();
+  </script>
+</body>
+</html>

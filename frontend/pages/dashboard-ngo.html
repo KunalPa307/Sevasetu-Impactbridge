@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NGO Admin Dashboard — SevaSetu | ImpactBridge</title>
+  <link rel="stylesheet" href="/css/tokens.css" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/dashboards.css" />
+</head>
+<body>
+  <div id="site-header-host"></div>
+  <div class="dashboard-shell">
+    <aside class="dashboard-sidebar">
+      <span class="sidebar-role-pill">NGO Admin Portal</span>
+      <button type="button" class="sidebar-nav-btn active" data-tab="overview">📊 Overview & Verification</button>
+      <button type="button" class="sidebar-nav-btn" data-tab="campaigns">🎯 Campaigns</button>
+      <button type="button" class="sidebar-nav-btn" data-tab="finance">💳 UPI Ledger & Expenses</button>
+      <button type="button" class="sidebar-nav-btn" data-tab="activities">📸 Activities & Impact</button>
+      <button type="button" class="sidebar-nav-btn" data-tab="stories">✍️ Stories of Change</button>
+      <button type="button" class="sidebar-nav-btn" data-tab="volunteers">🤝 Volunteers</button>
+      <button type="button" class="sidebar-nav-btn" data-tab="assistance">🆘 Beneficiary & SOS</button>
+      <button type="button" class="sidebar-nav-btn" data-tab="collab">🌐 NGO Collaboration & Gov</button>
+    </aside>
+
+    <main class="dashboard-main">
+      <div class="flex-between mb-3">
+        <div>
+          <h1 id="ngo-dash-title">NGO Management Workspace</h1>
+          <p class="text-sm text-muted">Manage verification, campaigns, UPI donation transparency, evidence reports, volunteers, and beneficiary cases.</p>
+        </div>
+        <select id="active-ngo-select" class="form-control" style="width:auto;min-width:240px;"></select>
+      </div>
+
+      <section id="tab-overview" class="tab-panel active">
+        <div class="grid grid-4 mb-2">
+          <div class="kpi-card"><div class="kpi-label">Verification Status</div><div id="ngo-verif-kpi" class="mt-1"></div></div>
+          <div class="kpi-card"><div class="kpi-label">Funds Collected</div><div class="kpi-value" id="ngo-coll-kpi">₹0</div></div>
+          <div class="kpi-card"><div class="kpi-label">Reported Spent</div><div class="kpi-value" id="ngo-spent-kpi">₹0</div></div>
+          <div class="kpi-card"><div class="kpi-label">Remaining Balance</div><div class="kpi-value" id="ngo-bal-kpi">₹0</div></div>
+        </div>
+        <div id="ngo-crest-host" class="mb-3"></div>
+
+        <div class="card">
+          <h3>Submit Statutory Verification Document</h3>
+          <p class="text-xs text-muted">Documents enter <strong>Pending Review</strong> and are only verified after Super Admin inspection.</p>
+          <form id="verif-doc-form" class="grid grid-3" style="align-items:end;">
+            <div class="form-group" style="margin:0;"><label>Document Type</label><select id="vd-type" class="form-control"><option>Registration Certificate</option><option>Trust Deed</option><option>80G / 12A Certificate</option><option>Audited Financials</option></select></div>
+            <div class="form-group" style="margin:0;"><label>Title</label><input id="vd-title" class="form-control" required placeholder="e.g., Audited FY25-26 Balance Sheet" /></div>
+            <div class="form-group" style="margin:0;"><label>File (PDF/Image)</label><input id="vd-file" class="form-control" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" required /></div>
+            <button type="submit" class="btn btn-primary">Upload for Admin Review</button>
+          </form>
+        </div>
+      </section>
+
+      <section id="tab-campaigns" class="tab-panel">
+        <div class="grid grid-2">
+          <div class="card">
+            <h3>Launch New Fundraising Campaign</h3>
+            <form id="new-camp-form">
+              <div class="form-group"><label>Campaign Title *</label><input id="nc-title" class="form-control" required /></div>
+              <div class="grid grid-2">
+                <div class="form-group"><label>Category</label><select id="nc-cat" class="form-control"><option>Education</option><option>Healthcare</option><option>Women empowerment</option><option>Child welfare</option><option>Animal welfare</option><option>Environment</option><option>Rural development</option><option>Food distribution</option><option>Disaster relief</option></select></div>
+                <div class="form-group"><label>Target Amount (₹) *</label><input id="nc-target" class="form-control" type="number" min="1000" required /></div>
+              </div>
+              <div class="grid grid-2">
+                <div class="form-group"><label>Planned Beneficiaries</label><input id="nc-ben" class="form-control" type="number" value="100" /></div>
+                <div class="form-group"><label>End Date *</label><input id="nc-end" class="form-control" type="date" required /></div>
+              </div>
+              <div class="form-group"><label>Beneficiary Summary</label><input id="nc-beninfo" class="form-control" placeholder="Who will receive support?" /></div>
+              <div class="form-group"><label>Description *</label><textarea id="nc-desc" class="form-control" rows="3" required></textarea></div>
+              <button type="submit" class="btn btn-emerald">Create Campaign</button>
+            </form>
+          </div>
+          <div class="card">
+            <h3>Your Campaigns</h3>
+            <div id="ngo-campaigns-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-finance" class="tab-panel">
+        <div class="grid grid-2 mb-3">
+          <div class="card">
+            <h3>Submit Fund Utilisation Report</h3>
+            <form id="util-form">
+              <div class="form-group"><label>Campaign *</label><select id="uf-camp" class="form-control" required></select></div>
+              <div class="form-group"><label>Expense Title *</label><input id="uf-title" class="form-control" required placeholder="e.g., Medical Kit Procurement" /></div>
+              <div class="grid grid-2">
+                <div class="form-group"><label>Allocated (₹)</label><input id="uf-alloc" class="form-control" type="number" min="0" required /></div>
+                <div class="form-group"><label>Spent (₹) *</label><input id="uf-spent" class="form-control" type="number" min="0" required /></div>
+              </div>
+              <div class="grid grid-2">
+                <div class="form-group"><label>Vendor / Payee</label><input id="uf-vendor" class="form-control" /></div>
+                <div class="form-group"><label>Expense Date</label><input id="uf-date" class="form-control" type="date" /></div>
+              </div>
+              <div class="form-group"><label>Upload Bill / Invoice (PDF/Image)</label><input id="uf-bill" class="form-control" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" /></div>
+              <div class="form-group"><label>Notes</label><textarea id="uf-desc" class="form-control" rows="2"></textarea></div>
+              <button type="submit" class="btn btn-primary">Record Utilisation</button>
+            </form>
+          </div>
+          <div class="card">
+            <h3>UPI & Donation Ledger</h3>
+            <div class="table-wrap" id="ngo-upi-ledger"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-activities" class="tab-panel">
+        <div class="grid grid-2">
+          <div class="card">
+            <h3>Submit Field Activity & Evidence</h3>
+            <form id="act-form">
+              <div class="form-group"><label>Related Campaign</label><select id="af-camp" class="form-control"></select></div>
+              <div class="form-group"><label>Activity Title *</label><input id="af-title" class="form-control" required /></div>
+              <div class="grid grid-2">
+                <div class="form-group"><label>Date</label><input id="af-date" class="form-control" type="date" /></div>
+                <div class="form-group"><label>Location *</label><input id="af-loc" class="form-control" required /></div>
+              </div>
+              <div class="grid grid-2">
+                <div class="form-group"><label>Reported Beneficiaries</label><input id="af-ben" class="form-control" type="number" min="0" value="50" /></div>
+                <div class="form-group"><label>Reported Expenses (₹)</label><input id="af-exp" class="form-control" type="number" min="0" value="0" /></div>
+              </div>
+              <div class="form-group"><label>Description *</label><textarea id="af-desc" class="form-control" rows="2" required></textarea></div>
+              <div class="form-group"><label>Supporting Photo / Document</label><input id="af-file" class="form-control" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" /></div>
+              <button type="submit" class="btn btn-primary">Submit for Admin Review</button>
+            </form>
+          </div>
+          <div class="card">
+            <h3>Publish Outcome / Impact Report</h3>
+            <form id="imp-form">
+              <div class="form-group"><label>Report Title *</label><input id="ir-title" class="form-control" required /></div>
+              <div class="grid grid-2">
+                <div class="form-group"><label>Period *</label><input id="ir-period" class="form-control" placeholder="e.g., Q4 2026" required /></div>
+                <div class="form-group"><label>Type</label><select id="ir-type" class="form-control"><option>Impact Report</option><option>Annual Report</option><option>Financial Report</option></select></div>
+              </div>
+              <div class="grid grid-2">
+                <div class="form-group"><label>Planned Beneficiaries</label><input id="ir-pb" class="form-control" type="number" value="100" /></div>
+                <div class="form-group"><label>Beneficiaries Reached</label><input id="ir-rb" class="form-control" type="number" value="95" /></div>
+              </div>
+              <div class="form-group"><label>Summary *</label><textarea id="ir-sum" class="form-control" rows="3" required></textarea></div>
+              <button type="submit" class="btn btn-emerald">Publish Report</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-stories" class="tab-panel">
+        <div id="blog-verif-lock" class="alert alert-warning hidden">
+          <strong>Verified NGOs Only:</strong> Only Admin-Verified NGOs can create, edit, and publish <em>Stories of Change</em> blogs. Upload your statutory verification documents under <strong>Overview &amp; Verification</strong> and await Super Admin approval.
+        </div>
+        <div class="grid grid-2" style="align-items:start;">
+          <div class="card">
+            <div class="flex-between mb-1">
+              <h3 id="blog-form-heading" style="margin:0;">Create &amp; Publish Story</h3>
+              <button type="button" id="blog-cancel-edit" class="btn btn-sm btn-outline hidden">Cancel Edit</button>
+            </div>
+            <form id="blog-form">
+              <input type="hidden" id="bf-id" />
+              <div class="form-group">
+                <label for="bf-title">Story Title *</label>
+                <input id="bf-title" class="form-control" type="text" required placeholder="e.g., How Solar Study Hubs Helped 140 Students" />
+              </div>
+              <div class="grid grid-2">
+                <div class="form-group">
+                  <label for="bf-cat">Category *</label>
+                  <select id="bf-cat" class="form-control" required>
+                    <option value="Success Stories">Success Stories</option>
+                    <option value="Education">Education</option>
+                    <option value="Environment">Environment</option>
+                    <option value="Healthcare">Healthcare</option>
+                    <option value="Events">Events</option>
+                    <option value="Fund Utilization">Fund Utilization</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="bf-status">Status</label>
+                  <select id="bf-status" class="form-control">
+                    <option value="Published">Published (Live on Website)</option>
+                    <option value="Draft">Draft (Save Private)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="grid grid-2">
+                <div class="form-group">
+                  <label for="bf-image-file">Upload Actual Work Photo (JPG/PNG/WEBP)</label>
+                  <input id="bf-image-file" class="form-control" type="file" accept=".jpg,.jpeg,.png,.webp" />
+                </div>
+                <div class="form-group">
+                  <label for="bf-image-preset">Or Choose Field Photo</label>
+                  <select id="bf-image-preset" class="form-control">
+                    <option value="">Auto by Category</option>
+                    <option value="/assets/images/hero-impact.jpg">Rural Digital Classroom</option>
+                    <option value="/assets/images/cause-education.jpg">Evening Solar Study Lamp</option>
+                    <option value="/assets/images/cause-healthcare.jpg">Mobile Healthcare Camp</option>
+                    <option value="/assets/images/cause-environment.jpg">Tree Plantation & Watershed</option>
+                    <option value="/assets/images/cause-relief.jpg">Volunteer Ration & Relief Event</option>
+                    <option value="/assets/images/cause-women.jpg">Women Micro-Enterprise</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="bf-summary">Short Description *</label>
+                <input id="bf-summary" class="form-control" type="text" required placeholder="1-2 sentence summary shown on story cards" />
+              </div>
+              <div class="form-group">
+                <label for="bf-content">Full Story Content *</label>
+                <textarea id="bf-content" class="form-control" rows="6" required placeholder="Share full impact details, ground beneficiaries, event dates, or fund utilisation breakdown..."></textarea>
+              </div>
+              <button type="submit" id="bf-submit-btn" class="btn btn-emerald">Publish Story →</button>
+            </form>
+          </div>
+          <div class="card">
+            <h3>Published &amp; Draft Stories</h3>
+            <div id="ngo-blogs-list"><p class="text-sm text-muted">Loading NGO stories...</p></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-volunteers" class="tab-panel">
+        <div class="grid grid-2">
+          <div class="card">
+            <h3>Post Volunteer Opportunity</h3>
+            <form id="opp-form">
+              <div class="form-group"><label>Title *</label><input id="op-title" class="form-control" required /></div>
+              <div class="form-group"><label>Required Skills (comma-separated)</label><input id="op-skills" class="form-control" placeholder="e.g., Web Development, Teaching" required /></div>
+              <div class="grid grid-2">
+                <div class="form-group"><label>City</label><input id="op-city" class="form-control" /></div>
+                <div class="form-group"><label>Commitment</label><input id="op-comm" class="form-control" value="Weekends" /></div>
+              </div>
+              <div class="flex gap-md mb-2">
+                <label class="text-xs"><input type="checkbox" id="op-remote" /> Remote</label>
+                <label class="text-xs"><input type="checkbox" id="op-emerg" /> Emergency Roster</label>
+              </div>
+              <div class="form-group"><label>Description *</label><textarea id="op-desc" class="form-control" rows="2" required></textarea></div>
+              <button type="submit" class="btn btn-primary">Publish Opportunity</button>
+            </form>
+          </div>
+          <div class="card">
+            <h3>Volunteer Applications</h3>
+            <div id="ngo-vol-apps"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-assistance" class="tab-panel">
+        <div class="grid grid-2">
+          <div class="card"><h3>Beneficiary Assistance Inbox</h3><div id="ngo-ben-inbox"></div></div>
+          <div class="card"><h3>Emergency SOS Alerts</h3><div id="ngo-sos-inbox"></div></div>
+        </div>
+      </section>
+
+      <section id="tab-collab" class="tab-panel">
+        <div class="grid grid-2">
+          <div class="card">
+            <h3>NGO Collaboration Portal</h3>
+            <form id="collab-form" class="mb-2">
+              <div class="form-group"><label>Collaboration Title *</label><input id="cl-title" class="form-control" required /></div>
+              <div class="form-group"><label>Type</label><select id="cl-type" class="form-control"><option>Joint Activity</option><option>Shared Volunteers</option><option>Resource Sharing</option><option>Disaster Coordination</option></select></div>
+              <div class="form-group"><label>Description *</label><textarea id="cl-desc" class="form-control" rows="2" required></textarea></div>
+              <button type="submit" class="btn btn-primary btn-sm">Post Collaboration Request</button>
+            </form>
+            <div id="collab-list"></div>
+          </div>
+          <div class="card">
+            <h3>Government Grants & Compliance Portals (NGOs)</h3>
+            <div id="ngo-gov-schemes"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script src="/js/api.js"></script><script src="/js/auth.js"></script><script src="/js/i18n.js"></script><script src="/js/ui.js"></script><script src="/js/voice-assistant.js"></script><script src="/js/pwa.js"></script>
+  <script>
+    (async function () {
+      const { esc, formatINR, formatDate, verificationBadge, sevaCrestBadge, toast } = window.SevaUI;
+      const session = await window.SevaAuth.requirePageAuth(['ngo_admin', 'super_admin']);
+      if (!session) return;
+
+      document.querySelectorAll('.sidebar-nav-btn[data-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.sidebar-nav-btn[data-tab]').forEach((b) => b.classList.remove('active'));
+          document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active'));
+          btn.classList.add('active');
+          document.getElementById(`tab-${btn.getAttribute('data-tab')}`).classList.add('active');
+        });
+      });
+
+      if (window.location.hash === '#stories') {
+        document.querySelector('.sidebar-nav-btn[data-tab="stories"]')?.click();
+      }
+
+      const mine = (await window.SevaAPI.get('/api/ngos/mine')).ngos || [];
+      if (!mine.length) {
+        window.location.href = '/pages/ngo-register.html';
+        return;
+      }
+
+      const ngoSelect = document.getElementById('active-ngo-select');
+      ngoSelect.innerHTML = mine.map((n) => `<option value="${n.id}">${esc(n.name)} (${esc(n.verification_status)})</option>`).join('');
+
+      async function loadNgoWorkspace() {
+        const ngoId = Number(ngoSelect.value);
+        const ngo = mine.find((n) => n.id === ngoId) || mine[0];
+        document.getElementById('ngo-dash-title').textContent = ngo.name;
+        document.getElementById('ngo-verif-kpi').innerHTML = verificationBadge(ngo.verification_status);
+
+        const [ledger, detail, volApps, benInbox, sosInbox, collabs, schemes, myBlogsRes] = await Promise.all([
+          window.SevaAPI.get(`/api/donations/ngo/${ngoId}`),
+          window.SevaAPI.get(`/api/ngos/${ngoId}`),
+          window.SevaAPI.get('/api/volunteers/ngo-applications'),
+          window.SevaAPI.get('/api/assistance-requests/inbox'),
+          window.SevaAPI.get('/api/sos/manage'),
+          window.SevaAPI.get('/api/collaborations'),
+          window.SevaAPI.get('/api/schemes?audience=NGOs'),
+          window.SevaAPI.get(`/api/blogs/mine?ngo_id=${ngoId}`)
+        ]);
+
+        const sc = detail.scorecard.summary;
+        document.getElementById('ngo-coll-kpi').textContent = formatINR(sc.funds_collected_inr);
+        document.getElementById('ngo-spent-kpi').textContent = formatINR(sc.reported_funds_utilised_inr);
+        document.getElementById('ngo-bal-kpi').textContent = formatINR(sc.remaining_funds_inr);
+
+        const validInds = (detail.scorecard.indicators || []).filter((i) => typeof i.score === 'number');
+        const avgSc = validInds.length ? Math.round(validInds.reduce((s, i) => s + i.score, 0) / validInds.length) : 0;
+        const ngoStars = ngo.verification_status === 'Verified'
+          ? (avgSc >= 85 ? 5 : avgSc >= 70 ? 4 : 3)
+          : 1;
+        document.getElementById('ngo-crest-host').innerHTML = sevaCrestBadge({
+          tier: ngo.verification_status === 'Verified' ? 'VERIFIED NGO HONOUR CREST' : 'TRANSPARENCY PROGRESS CREST',
+          title: ngo.verification_status === 'Verified' ? `${ngoStars}-Star Verified Impact Organisation` : 'Complete Verification to Unlock Full Stars',
+          subtitle: `${avgSc}% Transparency Score · ${sc.activities_approved} Approved Impact Drives`,
+          stars: ngoStars
+        });
+
+        const camps = detail.campaigns || [];
+        document.getElementById('ngo-campaigns-list').innerHTML = camps.map((c) => `
+          <div style="border-bottom:1px solid var(--border);padding:0.6rem 0;">
+            <div class="flex-between"><strong>${esc(c.title)}</strong><span class="badge badge-info">${esc(c.status)}</span></div>
+            <div class="text-xs text-muted">${formatINR(c.amount_collected)} / ${formatINR(c.target_amount)}</div>
+          </div>
+        `).join('') || '<p class="text-sm text-muted">No campaigns yet.</p>';
+
+        const campOpts = camps.map((c) => `<option value="${c.id}">${esc(c.title)}</option>`).join('');
+        document.getElementById('uf-camp').innerHTML = campOpts;
+        document.getElementById('af-camp').innerHTML = `<option value="">General Activity</option>${campOpts}`;
+
+        document.getElementById('ngo-upi-ledger').innerHTML = (ledger.donations || []).length ? `
+          <table><thead><tr><th>Ref</th><th>Campaign</th><th>Amount</th><th>Status</th></tr></thead>
+          <tbody>${ledger.donations.map((d) => `<tr><td class="mono text-xs">${esc(d.reference_id)}</td><td>${esc(d.campaign_title)}</td><td>${formatINR(d.amount)}</td><td>${esc(d.payment_status)}</td></tr>`).join('')}</tbody></table>
+        ` : '<div class="empty-state">No donations yet.</div>';
+
+        document.getElementById('ngo-vol-apps').innerHTML = (volApps.applications || []).map((a) => `
+          <div style="border-bottom:1px solid var(--border);padding:0.7rem 0;">
+            <div class="flex-between"><strong>${esc(a.volunteer_name)}</strong><span class="badge badge-info">${esc(a.status)}</span></div>
+            <div class="text-xs text-muted">${esc(a.opportunity_title)} · Hours: ${a.hours_logged || 0}</div>
+            <div class="flex gap-sm mt-1">
+              <button type="button" class="btn btn-sm btn-emerald vol-act-btn" data-id="${a.id}" data-st="Approved">Approve</button>
+              <button type="button" class="btn btn-sm btn-primary vol-cert-btn" data-id="${a.id}">Log 4h & Issue Cert</button>
+              <button type="button" class="btn btn-sm btn-outline vol-act-btn" data-id="${a.id}" data-st="Rejected">Reject</button>
+            </div>
+          </div>
+        `).join('') || '<p class="text-sm text-muted">No applications yet.</p>';
+
+        document.querySelectorAll('.vol-act-btn').forEach((b) => {
+          b.addEventListener('click', async () => {
+            await window.SevaAPI.put(`/api/volunteers/applications/${b.getAttribute('data-id')}`, { status: b.getAttribute('data-st') });
+            toast('Volunteer application updated.');
+            loadNgoWorkspace();
+          });
+        });
+
+        document.querySelectorAll('.vol-cert-btn').forEach((b) => {
+          b.addEventListener('click', async () => {
+            await window.SevaAPI.put(`/api/volunteers/applications/${b.getAttribute('data-id')}`, {
+              status: 'Completed', attendance_status: 'Present', hours_logged: 4, certificate_issued: true
+            });
+            toast('Attendance recorded & certificate issued!');
+            loadNgoWorkspace();
+          });
+        });
+
+        document.getElementById('ngo-ben-inbox').innerHTML = (benInbox.requests || []).map((r) => `
+          <div style="border-bottom:1px solid var(--border);padding:0.7rem 0;">
+            <div class="flex-between"><strong class="mono">${esc(r.request_code)}</strong><span class="badge badge-info">${esc(r.status)}</span></div>
+            <div class="text-xs text-muted">${esc(r.title)} (${esc(r.city)}) · Urgency: ${esc(r.urgency)}</div>
+            <p class="text-xs mb-1 mt-1">${esc(r.description)}</p>
+            <button type="button" class="btn btn-sm btn-emerald ben-upd-btn" data-id="${r.id}">Approve & Respond</button>
+          </div>
+        `).join('') || '<p class="text-sm text-muted">No beneficiary requests.</p>';
+
+        document.querySelectorAll('.ben-upd-btn').forEach((b) => {
+          b.addEventListener('click', async () => {
+            const msg = prompt('Response to beneficiary:', 'Assistance approved; field coordinator will contact you.');
+            if (!msg) return;
+            await window.SevaAPI.put(`/api/assistance-requests/${b.getAttribute('data-id')}`, {
+              status: 'Assistance Approved', matched_ngo_id: ngoId, ngo_response: msg
+            });
+            toast('Beneficiary notified.');
+            loadNgoWorkspace();
+          });
+        });
+
+        document.getElementById('ngo-sos-inbox').innerHTML = (sosInbox.emergencies || []).map((s) => `
+          <div style="border-bottom:1px solid var(--border);padding:0.7rem 0;">
+            <div class="flex-between"><strong class="mono">${esc(s.sos_code)}</strong><span class="badge badge-danger">${esc(s.status)}</span></div>
+            <div class="text-xs text-muted">${esc(s.category)} · ${esc(s.city)} ${s.area ? `(${esc(s.area)})` : ''} · Phone: ${esc(s.contact_phone_masked)}</div>
+            <p class="text-xs mb-1 mt-1">${esc(s.description)}</p>
+            <button type="button" class="btn btn-sm btn-primary sos-upd-btn" data-id="${s.id}">Mark In Progress</button>
+          </div>
+        `).join('') || '<p class="text-sm text-muted">No SOS alerts assigned.</p>';
+
+        document.querySelectorAll('.sos-upd-btn').forEach((b) => {
+          b.addEventListener('click', async () => {
+            await window.SevaAPI.put(`/api/sos/${b.getAttribute('data-id')}`, { status: 'In Progress', response_notes: 'NGO response team dispatched.' });
+            toast('SOS status updated.');
+            loadNgoWorkspace();
+          });
+        });
+
+        document.getElementById('collab-list').innerHTML = (collabs.collaborations || []).map((cl) => `
+          <div style="border-bottom:1px solid var(--border);padding:0.6rem 0;">
+            <strong>${esc(cl.title)}</strong> <span class="badge badge-neutral">${esc(cl.collaboration_type)}</span>
+            <div class="text-xs text-muted">${esc(cl.ngo_name)} · ${esc(cl.city || '')}</div>
+            <p class="text-xs mb-1">${esc(cl.description)}</p>
+            ${cl.ngo_id !== ngoId ? `<button type="button" class="btn btn-sm btn-outline cl-int-btn" data-id="${cl.id}">Express Interest</button>` : ''}
+          </div>
+        `).join('');
+
+        document.querySelectorAll('.cl-int-btn').forEach((b) => {
+          b.addEventListener('click', async () => {
+            await window.SevaAPI.post(`/api/collaborations/${b.getAttribute('data-id')}/express-interest`, { ngo_id: ngoId });
+            toast('Collaboration interest sent!');
+          });
+        });
+
+        document.getElementById('ngo-gov-schemes').innerHTML = (schemes.schemes || []).map((s) => `
+          <div style="border-bottom:1px solid var(--border);padding:0.65rem 0;">
+            <strong>${esc(s.name)}</strong><br/>
+            <span class="text-xs text-muted">${esc(s.ministry)}</span>
+            <p class="text-xs mb-1">${esc(s.summary_simple)}</p>
+            <a href="${esc(s.official_portal_url)}" target="_blank" rel="noopener noreferrer" class="text-xs" style="text-decoration:underline;font-weight:700;">Open Official Portal ↗</a>
+          </div>
+        `).join('');
+
+        // Stories of Change (Verified NGOs Only)
+        const isVerified = ngo.verification_status === 'Verified';
+        document.getElementById('blog-verif-lock').classList.toggle('hidden', isVerified);
+        document.getElementById('bf-submit-btn').disabled = !isVerified;
+
+        const ngoBlogs = myBlogsRes.blogs || [];
+        document.getElementById('ngo-blogs-list').innerHTML = ngoBlogs.length ? ngoBlogs.map((b) => `
+          <div style="border-bottom:1px solid var(--border);padding:0.75rem 0;">
+            <div class="flex gap-sm" style="align-items:flex-start;">
+              <img src="${esc(b.image_url)}" alt="${esc(b.title)}" style="width:72px;height:56px;object-fit:cover;border-radius:6px;flex-shrink:0;" />
+              <div style="flex:1;">
+                <div class="flex-between">
+                  <strong>${esc(b.title)}</strong>
+                  <span class="badge ${b.status === 'Published' ? 'badge-verified' : 'badge-pending'}">${esc(b.status)}</span>
+                </div>
+                <div class="text-xs text-muted">${esc(b.category)} · ${formatDate(b.updated_at)}</div>
+                <div class="flex gap-sm mt-1">
+                  ${b.status === 'Published' ? `<a href="/pages/blog-details.html?id=${b.id}" class="btn btn-sm btn-outline">Read</a>` : ''}
+                  <button type="button" class="btn btn-sm btn-primary blog-edit-btn" data-id="${b.id}" ${!isVerified ? 'disabled' : ''}>Edit</button>
+                  <button type="button" class="btn btn-sm btn-outline blog-toggle-btn" data-id="${b.id}" data-next="${b.status === 'Published' ? 'Draft' : 'Published'}" ${!isVerified ? 'disabled' : ''}>${b.status === 'Published' ? 'Unpublish' : 'Publish'}</button>
+                  <button type="button" class="btn btn-sm btn-outline blog-del-btn" style="color:var(--danger);border-color:var(--danger);" data-id="${b.id}" ${!isVerified ? 'disabled' : ''}>Delete</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `).join('') : '<p class="text-sm text-muted">No stories published yet for this NGO.</p>';
+
+        document.querySelectorAll('.blog-edit-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const b = ngoBlogs.find((x) => String(x.id) === btn.getAttribute('data-id'));
+            if (!b) return;
+            document.getElementById('bf-id').value = b.id;
+            document.getElementById('bf-title').value = b.title;
+            document.getElementById('bf-cat').value = b.category;
+            document.getElementById('bf-status').value = b.status;
+            document.getElementById('bf-summary').value = b.summary;
+            document.getElementById('bf-content').value = b.content;
+            document.getElementById('bf-image-preset').value = b.image_url?.startsWith('/assets/') ? b.image_url : '';
+            document.getElementById('blog-form-heading').textContent = 'Edit Story';
+            document.getElementById('bf-submit-btn').textContent = 'Update Story →';
+            document.getElementById('blog-cancel-edit').classList.remove('hidden');
+          });
+        });
+
+        document.querySelectorAll('.blog-toggle-btn').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            try {
+              await window.SevaAPI.put(`/api/blogs/${btn.getAttribute('data-id')}`, { status: btn.getAttribute('data-next') });
+              toast('Story status updated!');
+              loadNgoWorkspace();
+            } catch (err) { toast(err.message, 'error'); }
+          });
+        });
+
+        document.querySelectorAll('.blog-del-btn').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            if (!confirm('Delete this story permanently?')) return;
+            try {
+              await window.SevaAPI.delete(`/api/blogs/${btn.getAttribute('data-id')}`);
+              toast('Story deleted.');
+              loadNgoWorkspace();
+            } catch (err) { toast(err.message, 'error'); }
+          });
+        });
+      }
+
+      function resetBlogForm() {
+        document.getElementById('blog-form').reset();
+        document.getElementById('bf-id').value = '';
+        document.getElementById('blog-form-heading').textContent = 'Create & Publish Story';
+        document.getElementById('bf-submit-btn').textContent = 'Publish Story →';
+        document.getElementById('blog-cancel-edit').classList.add('hidden');
+      }
+
+      document.getElementById('blog-cancel-edit').addEventListener('click', resetBlogForm);
+
+      document.getElementById('blog-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const editId = document.getElementById('bf-id').value;
+        const fd = new FormData();
+        fd.append('ngo_id', ngoSelect.value);
+        fd.append('title', document.getElementById('bf-title').value);
+        fd.append('category', document.getElementById('bf-cat').value);
+        fd.append('status', document.getElementById('bf-status').value);
+        fd.append('summary', document.getElementById('bf-summary').value);
+        fd.append('content', document.getElementById('bf-content').value);
+        const presetUrl = document.getElementById('bf-image-preset').value;
+        if (presetUrl) fd.append('image_url', presetUrl);
+        const imgFile = document.getElementById('bf-image-file').files[0];
+        if (imgFile) fd.append('image', imgFile);
+        try {
+          if (editId) {
+            await window.SevaAPI.put(`/api/blogs/${editId}`, fd);
+            toast('Story updated cleanly!');
+          } else {
+            await window.SevaAPI.post('/api/blogs', fd);
+            toast('Story saved and published!');
+          }
+          resetBlogForm();
+          loadNgoWorkspace();
+        } catch (err) { toast(err.message, 'error'); }
+      });
+
+      ngoSelect.addEventListener('change', loadNgoWorkspace);
+
+      document.getElementById('verif-doc-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fd = new FormData();
+        fd.append('ngo_id', ngoSelect.value);
+        fd.append('doc_type', document.getElementById('vd-type').value);
+        fd.append('title', document.getElementById('vd-title').value);
+        fd.append('document', document.getElementById('vd-file').files[0]);
+        try {
+          await window.SevaAPI.post('/api/verification/submit', fd);
+          toast('Document submitted for Super Admin review.');
+          e.target.reset();
+          loadNgoWorkspace();
+        } catch (err) { toast(err.message, 'error'); }
+      });
+
+      document.getElementById('new-camp-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+          await window.SevaAPI.post('/api/campaigns', {
+            ngo_id: Number(ngoSelect.value),
+            title: document.getElementById('nc-title').value,
+            category: document.getElementById('nc-cat').value,
+            target_amount: Number(document.getElementById('nc-target').value),
+            planned_beneficiaries: Number(document.getElementById('nc-ben').value),
+            end_date: document.getElementById('nc-end').value,
+            beneficiary_info: document.getElementById('nc-beninfo').value,
+            description: document.getElementById('nc-desc').value
+          });
+          toast('Campaign launched!');
+          e.target.reset();
+          loadNgoWorkspace();
+        } catch (err) { toast(err.message, 'error'); }
+      });
+
+      document.getElementById('util-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fd = new FormData();
+        fd.append('ngo_id', ngoSelect.value);
+        fd.append('campaign_id', document.getElementById('uf-camp').value);
+        fd.append('title', document.getElementById('uf-title').value);
+        fd.append('allocated_amount', document.getElementById('uf-alloc').value);
+        fd.append('spent_amount', document.getElementById('uf-spent').value);
+        fd.append('vendor_or_payee', document.getElementById('uf-vendor').value);
+        fd.append('expense_date', document.getElementById('uf-date').value || new Date().toISOString().slice(0, 10));
+        fd.append('description', document.getElementById('uf-desc').value);
+        if (document.getElementById('uf-bill').files[0]) fd.append('bill', document.getElementById('uf-bill').files[0]);
+        try {
+          await window.SevaAPI.post('/api/utilisation', fd);
+          toast('Fund utilisation recorded!');
+          e.target.reset();
+          loadNgoWorkspace();
+        } catch (err) { toast(err.message, 'error'); }
+      });
+
+      document.getElementById('act-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fd = new FormData();
+        fd.append('ngo_id', ngoSelect.value);
+        if (document.getElementById('af-camp').value) fd.append('campaign_id', document.getElementById('af-camp').value);
+        fd.append('title', document.getElementById('af-title').value);
+        fd.append('activity_date', document.getElementById('af-date').value || new Date().toISOString().slice(0, 10));
+        fd.append('location', document.getElementById('af-loc').value);
+        fd.append('reported_beneficiaries', document.getElementById('af-ben').value);
+        fd.append('reported_expenses', document.getElementById('af-exp').value);
+        fd.append('description', document.getElementById('af-desc').value);
+        if (document.getElementById('af-file').files[0]) fd.append('evidence', document.getElementById('af-file').files[0]);
+        try {
+          await window.SevaAPI.post('/api/activities', fd);
+          toast('Activity submitted for Admin review.');
+          e.target.reset();
+          loadNgoWorkspace();
+        } catch (err) { toast(err.message, 'error'); }
+      });
+
+      document.getElementById('imp-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+          await window.SevaAPI.post('/api/impact-reports', {
+            ngo_id: Number(ngoSelect.value),
+            title: document.getElementById('ir-title').value,
+            reporting_period: document.getElementById('ir-period').value,
+            report_type: document.getElementById('ir-type').value,
+            planned_beneficiaries: Number(document.getElementById('ir-pb').value),
+            beneficiaries_reached: Number(document.getElementById('ir-rb').value),
+            summary: document.getElementById('ir-sum').value
+          });
+          toast('Impact report published!');
+          e.target.reset();
+        } catch (err) { toast(err.message, 'error'); }
+      });
+
+      document.getElementById('opp-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+          await window.SevaAPI.post('/api/volunteers/opportunities', {
+            ngo_id: Number(ngoSelect.value),
+            title: document.getElementById('op-title').value,
+            required_skills: document.getElementById('op-skills').value,
+            city: document.getElementById('op-city').value,
+            commitment: document.getElementById('op-comm').value,
+            is_remote: document.getElementById('op-remote').checked,
+            is_emergency: document.getElementById('op-emerg').checked,
+            description: document.getElementById('op-desc').value
+          });
+          toast('Volunteer opportunity posted!');
+          e.target.reset();
+        } catch (err) { toast(err.message, 'error'); }
+      });
+
+      document.getElementById('collab-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+          await window.SevaAPI.post('/api/collaborations', {
+            ngo_id: Number(ngoSelect.value),
+            title: document.getElementById('cl-title').value,
+            collaboration_type: document.getElementById('cl-type').value,
+            description: document.getElementById('cl-desc').value
+          });
+          toast('Collaboration request published!');
+          e.target.reset();
+          loadNgoWorkspace();
+        } catch (err) { toast(err.message, 'error'); }
+      });
+
+      loadNgoWorkspace();
+    })();
+  </script>
+</body>
+</html>

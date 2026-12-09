@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stories of Change — Verified NGO Blogs | SevaSetu</title>
+  <link rel="stylesheet" href="/css/tokens.css" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/motion.css" />
+  <link rel="stylesheet" href="/css/3d-site.css" />
+</head>
+<body>
+  <div id="site-header-host"></div>
+
+  <main class="section-sm">
+    <div class="container">
+      <div class="flex-between mb-2" style="flex-wrap:wrap;gap:1rem;">
+        <div>
+          <span class="badge badge-verified mb-1">Verified NGO Field Dispatches</span>
+          <h1 style="margin:0 0 0.35rem;">Stories of Change</h1>
+          <p class="text-muted mb-0">Authentic ground stories, actual NGO work photos, medical camps, tree plantations, events, and transparent fund utilisation updates — published exclusively by Admin-Verified NGOs.</p>
+        </div>
+        <a href="/pages/dashboard-ngo.html#stories" class="btn btn-emerald">✍️ Verified NGO? Write a Story →</a>
+      </div>
+
+      <div class="card mb-3">
+        <div class="flex-between" style="flex-wrap:wrap;gap:0.85rem;">
+          <input id="story-search" class="form-control" type="search" placeholder="Search stories by title, NGO, city, or cause..." style="max-width:340px;" />
+          <div class="cause-explorer-strip" id="story-cat-pills" style="margin:0;">
+            <button type="button" class="cause-pill active" data-cat="All">All Stories</button>
+            <button type="button" class="cause-pill" data-cat="Success Stories">Success Stories</button>
+            <button type="button" class="cause-pill" data-cat="Education">Education</button>
+            <button type="button" class="cause-pill" data-cat="Environment">Environment</button>
+            <button type="button" class="cause-pill" data-cat="Healthcare">Healthcare</button>
+            <button type="button" class="cause-pill" data-cat="Events">Events</button>
+            <button type="button" class="cause-pill" data-cat="Fund Utilization">Fund Utilization</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="stories-grid" class="grid grid-3">
+        <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
+      </div>
+    </div>
+  </main>
+
+  <div id="site-footer-host"></div>
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/i18n.js"></script>
+  <script src="/js/ui.js"></script>
+  <script src="/js/voice-assistant.js"></script>
+  <script src="/js/pwa.js"></script>
+  <script>
+    (async function () {
+      const { esc, formatDate, verificationBadge, toast } = window.SevaUI;
+      let activeCat = new URLSearchParams(window.location.search).get('category') || 'All';
+
+      document.querySelectorAll('#story-cat-pills .cause-pill').forEach((btn) => {
+        btn.classList.toggle('active', btn.getAttribute('data-cat') === activeCat);
+        btn.addEventListener('click', () => {
+          activeCat = btn.getAttribute('data-cat');
+          document.querySelectorAll('#story-cat-pills .cause-pill').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          loadStories();
+        });
+      });
+
+      async function shareStory(id, title) {
+        const url = `${window.location.origin}/pages/blog-details.html?id=${id}`;
+        try {
+          if (navigator.share) {
+            await navigator.share({ title, text: `${title} — Stories of Change on SevaSetu`, url });
+            return;
+          }
+          await navigator.clipboard.writeText(url);
+          toast('Story link copied for sharing!');
+        } catch {
+          toast('Copy link from address bar to share.');
+        }
+      }
+
+      async function loadStories() {
+        const search = document.getElementById('story-search').value.trim();
+        const params = new URLSearchParams();
+        if (activeCat !== 'All') params.set('category', activeCat);
+        if (search) params.set('search', search);
+
+        const data = await window.SevaAPI.get(`/api/blogs?${params.toString()}`);
+        const blogs = data.blogs || [];
+        const grid = document.getElementById('stories-grid');
+
+        if (!blogs.length) {
+          grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1;">No published stories matched your filter yet.</div>';
+          return;
+        }
+
+        grid.innerHTML = blogs.map((b) => `
+          <article class="card card-hover flex" style="flex-direction:column;justify-content:space-between;">
+            <div>
+              <div class="seva-photo-motion-wrap" style="height:185px;margin-bottom:0.85rem;">
+                <a href="/pages/blog-details.html?id=${b.id}" style="display:block;height:100%;">
+                  <img src="${esc(b.image_url)}" alt="${esc(b.title)}" class="seva-photo-motion-img" style="width:100%;height:100%;object-fit:cover;cursor:pointer;" />
+                </a>
+              </div>
+              <div class="flex-between mb-1">
+                <span class="badge badge-info">${esc(b.category)}</span>
+                ${verificationBadge(b.ngo_verification_status)}
+              </div>
+              <h3 style="margin-bottom:0.35rem;font-size:1.08rem;">${esc(b.title)}</h3>
+              <p class="text-xs text-muted mb-1">${esc(b.ngo_name)} · ${esc(b.ngo_city)}, ${esc(b.ngo_state)} · ${formatDate(b.created_at)}</p>
+              <p class="text-sm text-muted">${esc(b.summary)}</p>
+            </div>
+            <div class="flex gap-sm mt-2" style="border-top:1px solid var(--border);padding-top:0.75rem;">
+              <a href="/pages/blog-details.html?id=${b.id}" class="btn btn-sm btn-primary" style="flex:1;">Read More →</a>
+              <button type="button" class="btn btn-sm btn-outline share-story-btn" data-id="${b.id}" data-title="${esc(b.title)}">🔗 Share</button>
+            </div>
+          </article>
+        `).join('');
+
+        grid.querySelectorAll('.share-story-btn').forEach((btn) => {
+          btn.addEventListener('click', () => shareStory(btn.getAttribute('data-id'), btn.getAttribute('data-title')));
+        });
+      }
+
+      document.getElementById('story-search').addEventListener('input', loadStories);
+      window.addEventListener('sevasetu:live', loadStories);
+      await loadStories();
+    })();
+  </script>
+</body>
+</html>

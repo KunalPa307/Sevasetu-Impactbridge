@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Volunteer Opportunities & Events — SevaSetu | ImpactBridge</title>
+  <link rel="stylesheet" href="/css/tokens.css" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+</head>
+<body>
+  <div id="site-header-host"></div>
+  <main class="section-sm">
+    <div class="container">
+      <div class="flex-between mb-2">
+        <div>
+          <h1>Volunteer Portal & Skill-Based Matching</h1>
+          <p class="text-muted">Discover verified NGO opportunities matched to your skills, location, and emergency readiness.</p>
+        </div>
+        <a href="/pages/volunteer-register.html" class="btn btn-emerald">Create / Update Volunteer Profile</a>
+      </div>
+
+      <div class="alert alert-info text-sm flex-between mb-2" id="vol-stats-bar">
+        <span>Loading volunteer enrollment statistics...</span>
+      </div>
+
+      <div class="card mb-3">
+        <div class="grid grid-4">
+          <div class="form-group" style="margin:0;"><label for="v-q">Search Skill or Role</label><input id="v-q" class="form-control" placeholder="e.g., Web Development, Hindi, Logistics" /></div>
+          <div class="form-group" style="margin:0;"><label for="v-state">State / UT (All India)</label><select id="v-state" class="form-control"></select></div>
+          <div class="form-group" style="margin:0;"><label for="v-city">City</label><input id="v-city" class="form-control" placeholder="e.g., Pune, Bengaluru" /></div>
+          <div class="form-group" style="margin:0;"><label for="v-cat">Cause</label><select id="v-cat" class="form-control"><option value="All">All Causes</option><option>Education</option><option>Healthcare</option><option>Disaster relief</option><option>Women empowerment</option><option>Environment</option></select></div>
+        </div>
+        <div class="mt-2">
+          <label class="text-sm" style="display:inline-flex;align-items:center;gap:0.45rem;"><input type="checkbox" id="v-emerg" /> Emergency Response Roster Only</label>
+        </div>
+      </div>
+
+      <div id="vol-opps-grid" class="grid grid-2 mb-3"><div class="skeleton"></div><div class="skeleton"></div></div>
+
+      <h2 class="mb-2">Upcoming NGO Events & Community Calendar</h2>
+      <div id="events-grid" class="grid grid-2"></div>
+    </div>
+  </main>
+  <div id="site-footer-host"></div>
+  <script src="/js/api.js"></script><script src="/js/auth.js"></script><script src="/js/i18n.js"></script><script src="/js/ui.js"></script><script src="/js/india-states.js"></script><script src="/js/voice-assistant.js"></script><script src="/js/pwa.js"></script>
+  <script>
+    (function () {
+      const { esc, formatDate, verificationBadge, toast } = window.SevaUI;
+      window.SevaStates.populateStateSelect('v-state', { includeAll: true });
+
+      window.SevaAPI.get('/api/impact-reports/analytics').then((a) => {
+        const t = a.totals || {};
+        document.getElementById('vol-stats-bar').innerHTML = `
+          <span><strong>${t.total_volunteers_enrolled || 0}</strong> Registered Volunteers · <strong>${t.open_volunteer_opportunities || 0}</strong> Open Roles across <strong>${t.total_ngos || 0}</strong> Connected NGOs</span>
+        `;
+      }).catch(() => {});
+
+      async function loadOpps() {
+        const params = new URLSearchParams();
+        if (document.getElementById('v-q').value.trim()) params.set('q', document.getElementById('v-q').value.trim());
+        if (document.getElementById('v-city').value.trim()) params.set('city', document.getElementById('v-city').value.trim());
+        if (document.getElementById('v-state').value !== 'All') params.set('state', document.getElementById('v-state').value);
+        if (document.getElementById('v-cat').value !== 'All') params.set('category', document.getElementById('v-cat').value);
+        if (document.getElementById('v-emerg').checked) params.set('emergency', '1');
+
+        const data = await window.SevaAPI.get(`/api/volunteers/opportunities?${params.toString()}`);
+        const list = data.opportunities || [];
+        const grid = document.getElementById('vol-opps-grid');
+        if (!list.length) {
+          grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1;">No matching volunteer opportunities right now.</div>';
+          return;
+        }
+        grid.innerHTML = list.map((o) => `
+          <article class="card card-hover">
+            <div class="flex-between mb-1">
+              <div class="flex gap-sm">
+                <span class="badge badge-info">${esc(o.cause_category)}</span>
+                ${o.is_emergency ? '<span class="badge badge-danger">Emergency Roster</span>' : ''}
+                ${o.is_remote ? '<span class="badge badge-verified">Remote Eligible</span>' : ''}
+              </div>
+              ${o.match_score > 0 ? `<span class="badge badge-verified">${o.match_score}% Skill Match</span>` : ''}
+            </div>
+            <h3>${esc(o.title)}</h3>
+            <p class="text-xs text-muted">${esc(o.ngo_name)} ${verificationBadge(o.ngo_verification_status)} · ${esc(o.city)} · ${esc(o.commitment)}</p>
+            <p class="text-sm">${esc(o.description)}</p>
+            <div class="flex gap-sm mb-2" style="flex-wrap:wrap;">
+              ${(o.required_skills_list || []).map((sk) => `<span class="badge badge-neutral">${esc(sk)}</span>`).join('')}
+            </div>
+            <div class="flex-between">
+              <span class="text-xs text-muted">Starts: ${formatDate(o.start_date)} · Spots: ${o.spots_total}</span>
+              <button type="button" class="btn btn-sm btn-primary apply-opp-btn" data-id="${o.id}">Apply Now</button>
+            </div>
+          </article>
+        `).join('');
+
+        grid.querySelectorAll('.apply-opp-btn').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const user = window.SevaAPI.getStoredUser();
+            if (!user) return (window.location.href = '/pages/login.html?next=/pages/volunteer-opportunities.html');
+            if (user.role !== 'volunteer') return toast('Switch to or register a Volunteer account to apply.', 'warning');
+            const motivation = prompt('Optional note on your relevant skills or availability:', 'Ready to contribute my skills.');
+            if (motivation === null) return;
+            try {
+              await window.SevaAPI.post('/api/volunteers/apply', { opportunity_id: Number(btn.getAttribute('data-id')), motivation });
+              toast('Volunteer application submitted!');
+            } catch (err) { toast(err.message, 'error'); }
+          });
+        });
+      }
+
+      async function loadEvents() {
+        const data = await window.SevaAPI.get('/api/events');
+        document.getElementById('events-grid').innerHTML = (data.events || []).map((ev) => `
+          <div class="card">
+            <div class="flex-between mb-1"><span class="badge badge-pending">${esc(ev.event_type)}</span><span class="text-xs text-muted">${formatDate(ev.event_date)}</span></div>
+            <h4>${esc(ev.title)}</h4>
+            <p class="text-xs text-muted">${esc(ev.ngo_name)} · ${esc(ev.city)} (${esc(ev.venue || 'TBA')})</p>
+            <p class="text-sm mb-0">${esc(ev.description)}</p>
+          </div>
+        `).join('');
+      }
+
+      ['v-q', 'v-city'].forEach((id) => document.getElementById(id).addEventListener('input', loadOpps));
+      ['v-cat', 'v-emerg', 'v-state'].forEach((id) => document.getElementById(id).addEventListener('change', loadOpps));
+      loadOpps();
+      loadEvents();
+    })();
+  </script>
+</body>
+</html>

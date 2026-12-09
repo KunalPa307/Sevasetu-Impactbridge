@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Impact Reports & Comparison Dashboard — SevaSetu | ImpactBridge</title>
+  <link rel="stylesheet" href="/css/tokens.css" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+</head>
+<body>
+  <div id="site-header-host"></div>
+  <main class="section-sm">
+    <div class="container">
+      <h1>Impact Reports & Comparison Dashboard</h1>
+      <p class="text-muted">Compare planned targets vs. reported beneficiaries, collected funds vs. reported expenditure, and read published NGO outcome reports.</p>
+
+      <div class="grid grid-2 mb-3">
+        <div class="card">
+          <h3>Planned vs. Reported Beneficiaries</h3>
+          <canvas id="chart-beneficiaries" height="210"></canvas>
+        </div>
+        <div class="card">
+          <h3>Target vs. Collected vs. Reported Spent (₹)</h3>
+          <canvas id="chart-finance" height="210"></canvas>
+        </div>
+      </div>
+
+      <div class="card mb-3">
+        <h3>Campaign Plan vs. Delivery Comparison</h3>
+        <div class="table-wrap" id="comparison-table"></div>
+      </div>
+
+      <h2 class="mb-2">Published Impact, Annual & Financial Reports</h2>
+      <div id="reports-grid" class="grid grid-3"><div class="skeleton"></div></div>
+    </div>
+  </main>
+  <div id="site-footer-host"></div>
+  <script src="/assets/vendor/chart.umd.js"></script>
+  <script src="/js/api.js"></script><script src="/js/auth.js"></script><script src="/js/i18n.js"></script><script src="/js/ui.js"></script><script src="/js/voice-assistant.js"></script><script src="/js/pwa.js"></script>
+  <script>
+    (async function () {
+      const { esc, formatINR, formatDate, disclosureBadge } = window.SevaUI;
+      const analytics = await window.SevaAPI.get('/api/impact-reports/analytics');
+      const rows = analytics.campaign_comparison || [];
+
+      if (window.Chart && rows.length) {
+        const labels = rows.map((r) => r.title.slice(0, 22) + '...');
+        new Chart(document.getElementById('chart-beneficiaries'), {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [
+              { label: 'Planned Beneficiaries', data: rows.map((r) => r.planned_beneficiaries), backgroundColor: '#14213D' },
+              { label: 'Reported Beneficiaries', data: rows.map((r) => r.reported_beneficiaries), backgroundColor: '#2ECC71' }
+            ]
+          },
+          options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+        });
+
+        new Chart(document.getElementById('chart-finance'), {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [
+              { label: 'Target (₹)', data: rows.map((r) => r.target_amount), backgroundColor: '#94A3B8' },
+              { label: 'Collected (₹)', data: rows.map((r) => r.amount_collected), backgroundColor: '#14213D' },
+              { label: 'Reported Spent (₹)', data: rows.map((r) => r.reported_expenditure), backgroundColor: '#FCA311' }
+            ]
+          },
+          options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+        });
+      }
+
+      document.getElementById('comparison-table').innerHTML = `
+        <table>
+          <thead><tr><th>Campaign (NGO)</th><th>Target vs Collected</th><th>Allocated vs Expenditure</th><th>Planned vs Reported Beneficiaries</th><th>Activities</th></tr></thead>
+          <tbody>
+            ${rows.map((r) => `
+              <tr>
+                <td><strong>${esc(r.title)}</strong><br/><span class="text-xs text-muted">${esc(r.ngo_name)}</span></td>
+                <td>${formatINR(r.target_amount)} / <strong style="color:var(--emerald-dark);">${formatINR(r.amount_collected)}</strong></td>
+                <td>${formatINR(r.budget_allocated)} / <strong>${formatINR(r.reported_expenditure)}</strong></td>
+                <td>${r.planned_beneficiaries} / <strong>${r.reported_beneficiaries}</strong></td>
+                <td>${r.completed_activities} / ${r.planned_activities}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+
+      const repData = await window.SevaAPI.get('/api/impact-reports');
+      document.getElementById('reports-grid').innerHTML = (repData.reports || []).map((r) => `
+        <article class="card">
+          <div class="flex-between mb-1">
+            <span class="badge badge-neutral">${esc(r.report_type)}</span>
+            ${disclosureBadge(r.disclosure_level)}
+          </div>
+          <h4>${esc(r.title)}</h4>
+          <p class="text-xs text-muted">${esc(r.ngo_name)} · ${esc(r.reporting_period)} · Published ${formatDate(r.published_at)}</p>
+          <p class="text-sm">${esc(r.summary)}</p>
+          <div class="text-xs" style="background:var(--bg);padding:0.65rem;border-radius:8px;">
+            <div><strong>Beneficiaries Reached:</strong> ${r.beneficiaries_reached} (Planned: ${r.planned_beneficiaries})</div>
+            <div><strong>Reported Spent:</strong> ${formatINR(r.reported_spent)} / Budget ${formatINR(r.planned_budget)}</div>
+          </div>
+        </article>
+      `).join('');
+    })();
+  </script>
+</body>
+</html>

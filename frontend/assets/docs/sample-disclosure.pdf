@@ -1,0 +1,70 @@
+%PDF-1.4
+1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
+2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj
+3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R /F3 6 0 R >> >> /Contents 7 0 R >> endobj
+4 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj
+5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >> endobj
+6 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Courier >> endobj
+7 0 obj << /Length 3503 >>
+stream
+0.078 0.129 0.239 rg 0 742 595 100 re f
+0.180 0.800 0.443 rg 0 737 595 5 re f
+BT /F2 20 Tf 1 1 1 rg 42 795 Td (SEVASETU | IMPACTBRIDGE) Tj ET
+BT /F1 10 Tf 0.80 0.85 0.92 rg 42 776 Td (OFFICIAL TRANSPARENCY DONATION RECEIPT) Tj ET
+BT /F2 11 Tf 0.988 0.639 0.067 rg 400 795 Td (SAMPLE-DOC-2026) Tj ET
+BT /F1 9 Tf 0.80 0.85 0.92 rg 400 778 Td (Status: Verified Sample) Tj ET
+1 0.961 0.894 rg 42 686 511 36 re f
+0.988 0.639 0.067 RG 1 w 42 686 511 36 re S
+BT /F2 9 Tf 0.54 0.31 0 rg 52 707 Td (SIMULATED TEST GATEWAY RECEIPT - DEVELOPMENT MODE) Tj ET
+BT /F1 8 Tf 0.45 0.28 0 rg 52 694 Td (Generated via simulated UPI test flow. Not a live bank settlement or Section 80G tax claim.) Tj ET
+0.96 0.97 0.98 rg 42 430 511 238 re f
+0.88 0.91 0.94 RG 1 w 42 430 511 238 re S
+BT /F2 10 Tf 0.078 0.129 0.239 rg 56 644 Td (Receipt Number:) Tj ET
+BT /F1 10 Tf 0.20 0.20 0.20 rg 195 644 Td (SAMPLE-DOC-2026) Tj ET
+BT /F2 10 Tf 0.078 0.129 0.239 rg 56 623 Td (Transaction Ref ID:) Tj ET
+BT /F1 10 Tf 0.20 0.20 0.20 rg 195 623 Td (SEVA-SAMPLE-DOC) Tj ET
+BT /F2 10 Tf 0.078 0.129 0.239 rg 56 602 Td (Issued Date \(UTC\):) Tj ET
+BT /F1 10 Tf 0.20 0.20 0.20 rg 195 602 Td (Tue, 01 Dec 2026 10:00:00 GMT) Tj ET
+BT /F2 10 Tf 0.078 0.129 0.239 rg 56 581 Td (Donor Name:) Tj ET
+BT /F1 10 Tf 0.20 0.20 0.20 rg 195 581 Td (Sample Disclosure Artifact) Tj ET
+BT /F2 10 Tf 0.078 0.129 0.239 rg 56 560 Td (Payment Method:) Tj ET
+BT /F1 10 Tf 0.20 0.20 0.20 rg 195 560 Td (Verified Audit Sample \(sample@sevasetu\)) Tj ET
+BT /F2 10 Tf 0.078 0.129 0.239 rg 56 539 Td (Recipient NGO:) Tj ET
+BT /F1 10 Tf 0.20 0.20 0.20 rg 195 539 Td (SevaSetu Sample NGO Disclosure) Tj ET
+BT /F2 10 Tf 0.078 0.129 0.239 rg 56 518 Td (NGO Reg. Number:) Tj ET
+BT /F1 10 Tf 0.20 0.20 0.20 rg 195 518 Td (SAMPLE-REG-2026) Tj ET
+BT /F2 10 Tf 0.078 0.129 0.239 rg 56 497 Td (NGO 12A / 80G:) Tj ET
+BT /F1 10 Tf 0.20 0.20 0.20 rg 195 497 Td (12A & 80G Sample) Tj ET
+BT /F2 10 Tf 0.078 0.129 0.239 rg 56 476 Td (Campaign Title:) Tj ET
+BT /F1 10 Tf 0.20 0.20 0.20 rg 195 476 Td (Sample Supporting Disclosure Document) Tj ET
+BT /F2 10 Tf 0.078 0.129 0.239 rg 56 455 Td (Amount Paid:) Tj ET
+BT /F1 10 Tf 0.20 0.20 0.20 rg 195 455 Td (INR 1,88,500.00 \(One Lakh Eighty Eight Thousand Five Hundred Rupees Only\)) Tj ET
+0.914 0.976 0.941 rg 42 250 511 155 re f
+0.118 0.620 0.333 RG 1.2 w 42 250 511 155 re S
+BT /F2 11 Tf 0.078 0.424 0.231 rg 56 383 Td (DIGITALLY SIGNED RECEIPT CERTIFICATE) Tj ET
+BT /F1 9 Tf 0.15 0.20 0.25 rg 56 364 Td (Signed By: SevaSetu ImpactBridge Automated Receipt Authority (SEVASETU-RCPT-KEY-2026)) Tj ET
+BT /F1 9 Tf 0.15 0.20 0.25 rg 56 348 Td (Algorithm: HMAC-SHA256   |   Verification Fingerprint: 94D4D5747B407E5D4462EA62) Tj ET
+BT /F3 8 Tf 0.15 0.20 0.25 rg 56 330 Td (Digest: 94d4d5747b407e5d4462ea6242165ef9c3644602a447e479cabe2ea2f50e6d10) Tj ET
+0.078 0.129 0.239 RG 1.5 w 385 268 150 50 re S
+0.180 0.800 0.443 RG 1.6 w 402 294 m 418 308 l 434 286 l 452 306 l 472 288 l 494 300 l 516 292 l S
+BT /F2 8 Tf 0.078 0.129 0.239 rg 394 275 Td (AUTHORIZED PLATFORM SIGNATORY) Tj ET
+BT /F1 8 Tf 0.20 0.25 0.30 rg 56 286 Td (Verify authenticity online at /pages/impact-tracker.html) Tj ET
+BT /F1 8 Tf 0.20 0.25 0.30 rg 56 271 Td (using Reference ID: SEVA-SAMPLE-DOC) Tj ET
+BT /F1 8 Tf 0.40 0.45 0.52 rg 42 120 Td (Transparency Notice: SevaSetu separates payment confirmation records from NGO-reported expenditure.) Tj ET
+BT /F1 8 Tf 0.40 0.45 0.52 rg 42 106 Td (Always check supporting bills and admin review status on the Impact Tracker.) Tj ET
+endstream
+endobj
+xref
+0 8
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000261 00000 n 
+0000000331 00000 n 
+0000000406 00000 n 
+0000000474 00000 n 
+trailer << /Size 8 /Root 1 0 R >>
+startxref
+4029
+%%EOF

@@ -1,0 +1,38 @@
+{
+  "name": "sevasetu-impactbridge",
+  "version": "1.0.0",
+  "description": "SevaSetu (ImpactBridge) - NGO Transparency, Verification, UPI Donation Tracking & Social Impact Management Platform",
+  "main": "backend/server.js",
+  "scripts": {
+    "start": "node backend/server.js",
+    "dev": "node --watch backend/server.js",
+    "seed": "node backend/utils/seedRunner.js",
+    "supabase:sync": "node backend/utils/syncToSupabase.js",
+    "test": "node backend/tests/api.test.js"
+  },
+  "keywords": [
+    "ngo",
+    "transparency",
+    "social-impact",
+    "sevasetu",
+    "impactbridge",
+    "upi",
+    "civic-tech"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
+    "bcryptjs": "^2.4.3",
+    "chart.js": "^4.4.7",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.0.0",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^8.9.5",
+    "multer": "^2.5.0",
+    "pg": "^8.13.1",
+    "qrcode": "^1.5.4"
+  }
+}

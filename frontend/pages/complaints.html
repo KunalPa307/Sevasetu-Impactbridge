@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Complaints & Accountability Portal — SevaSetu | ImpactBridge</title>
+  <link rel="stylesheet" href="/css/tokens.css" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+</head>
+<body>
+  <div id="site-header-host"></div>
+  <main class="section-sm">
+    <div class="container">
+      <h1>Complaints & Accountability Portal</h1>
+      <p class="text-muted">Report suspicious campaigns, inaccurate NGO disclosures, or fund misuse concerns. Every complaint follows a 3-tier escalation workflow.</p>
+
+      <div class="alert alert-info mb-3 text-sm">
+        <strong>Escalation Workflow:</strong> Tier 1 (Initial Triage) → Tier 2 (Compliance Review — automatic for Fund Misuse / Suspicious Campaign reports) → Tier 3 (Senior Admin Escalation & Campaign Suspension). For public government grievances, visit <a href="https://pgportal.gov.in/" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;font-weight:700;">CPGRAMS (pgportal.gov.in) ↗</a>.
+      </div>
+
+      <div class="grid grid-2">
+        <div class="card">
+          <h3>Submit a Complaint or Flag</h3>
+          <form id="complaint-form">
+            <div class="form-group">
+              <label for="cmp-cat">Category *</label>
+              <select id="cmp-cat" class="form-control" required>
+                <option>Suspicious Campaign</option>
+                <option>Inaccurate Information</option>
+                <option>Fund Misuse Concern</option>
+                <option>Beneficiary/Volunteer Issue</option>
+                <option>Platform Issue</option>
+              </select>
+            </div>
+            <div class="form-group"><label for="cmp-ngo">Related NGO (Optional)</label><select id="cmp-ngo" class="form-control"><option value="">— Select NGO —</option></select></div>
+            <div class="form-group"><label for="cmp-subj">Subject *</label><input id="cmp-subj" class="form-control" required /></div>
+            <div class="form-group"><label for="cmp-desc">Detailed Description *</label><textarea id="cmp-desc" class="form-control" rows="4" required></textarea></div>
+            <button type="submit" class="btn btn-primary">Submit Complaint</button>
+          </form>
+        </div>
+
+        <div class="flex" style="flex-direction:column;gap:1.25rem;">
+          <div class="card">
+            <h3>Track Complaint Ticket</h3>
+            <form id="cmp-track-form" class="flex gap-sm">
+              <input id="cmp-track-code" class="form-control mono" placeholder="e.g., CMP-2026-301" required />
+              <button type="submit" class="btn btn-outline">Check</button>
+            </form>
+            <div id="cmp-track-res" class="mt-2"></div>
+          </div>
+
+          <div class="card">
+            <h3>My Submitted Complaints</h3>
+            <div id="my-complaints-list" class="text-sm text-muted">Log in to view your complaint history.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+  <div id="site-footer-host"></div>
+  <script src="/js/api.js"></script><script src="/js/auth.js"></script><script src="/js/i18n.js"></script><script src="/js/ui.js"></script><script src="/js/voice-assistant.js"></script><script src="/js/pwa.js"></script>
+  <script>
+    (async function () {
+      const { esc, formatDate, toast } = window.SevaUI;
+      const ngosRes = await window.SevaAPI.get('/api/ngos');
+      const ngoSel = document.getElementById('cmp-ngo');
+      (ngosRes.ngos || []).forEach((n) => {
+        const opt = document.createElement('option');
+        opt.value = n.id;
+        opt.textContent = n.name;
+        ngoSel.appendChild(opt);
+      });
+      const preNgo = new URLSearchParams(window.location.search).get('ngo');
+      if (preNgo) ngoSel.value = preNgo;
+
+      async function loadMine() {
+        if (!window.SevaAPI.getToken()) return;
+        try {
+          const data = await window.SevaAPI.get('/api/complaints/my');
+          const list = data.complaints || [];
+          document.getElementById('my-complaints-list').innerHTML = list.length
+            ? list.map((c) => `
+              <div style="border-bottom:1px solid var(--border);padding:0.6rem 0;">
+                <div><strong class="mono">${esc(c.ticket_code)}</strong> · <span class="badge badge-info">${esc(c.status)}</span></div>
+                <div>${esc(c.subject)} (${esc(c.escalation_level)})</div>
+                ${c.admin_response ? `<div class="text-xs text-muted mt-1">Admin Response: ${esc(c.admin_response)}</div>` : ''}
+              </div>
+            `).join('')
+            : 'No complaints submitted from this account.';
+        } catch {}
+      }
+
+      document.getElementById('complaint-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+          const payload = {
+            category: document.getElementById('cmp-cat').value,
+            target_ngo_id: ngoSel.value ? Number(ngoSel.value) : null,
+            subject: document.getElementById('cmp-subj').value,
+            description: document.getElementById('cmp-desc').value
+          };
+          const res = await window.SevaAPI.post('/api/complaints', payload);
+          toast(`Ticket ${res.complaint.ticket_code} opened.`);
+          document.getElementById('cmp-track-code').value = res.complaint.ticket_code;
+          e.target.reset();
+          loadMine();
+        } catch (err) { toast(err.message, 'error'); }
+      });
+
+      document.getElementById('cmp-track-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+          const { complaint } = await window.SevaAPI.get(`/api/complaints/track/${encodeURIComponent(document.getElementById('cmp-track-code').value.trim())}`);
+          document.getElementById('cmp-track-res').innerHTML = `
+            <div class="alert alert-info mb-0 text-sm">
+              <strong class="mono">${esc(complaint.ticket_code)}</strong> · ${esc(complaint.status)}<br/>
+              Escalation: ${esc(complaint.escalation_level)}<br/>
+              Response: ${esc(complaint.admin_response || 'Pending admin review')} · ${formatDate(complaint.updated_at)}
+            </div>
+          `;
+        } catch (err) {
+          document.getElementById('cmp-track-res').innerHTML = `<div class="alert alert-danger mb-0">${esc(err.message)}</div>`;
+        }
+      });
+
+      loadMine();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fundraising Campaigns — SevaSetu | ImpactBridge</title>
+  <link rel="stylesheet" href="/css/tokens.css" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+</head>
+<body>
+  <div id="site-header-host"></div>
+  <main class="section-sm">
+    <div class="container">
+      <div class="flex-between mb-2">
+        <div>
+          <h1>Transparent Fundraising Campaigns</h1>
+          <p class="text-muted">Support causes via simulated UPI / QR with live collection vs. reported spending visibility.</p>
+        </div>
+        <a href="/pages/impact-tracker.html" class="btn btn-outline">Open Donation Tracker →</a>
+      </div>
+
+      <div class="card mb-3">
+        <div class="grid grid-3">
+          <div class="form-group" style="margin:0;">
+            <label for="c-search">Search Campaigns</label>
+            <input id="c-search" class="form-control" type="text" placeholder="Search title, NGO, or cause..." />
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label for="c-cat">Category</label>
+            <select id="c-cat" class="form-control">
+              <option value="All">All Categories</option>
+              <option>Education</option><option>Healthcare</option><option>Women empowerment</option>
+              <option>Child welfare</option><option>Animal welfare</option><option>Environment</option>
+              <option>Rural development</option><option>Food distribution</option><option>Disaster relief</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label for="c-status">Status</label>
+            <select id="c-status" class="form-control">
+              <option value="Active">Active</option>
+              <option value="All">All Statuses</option>
+              <option value="Completed">Completed</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div id="campaigns-grid" class="grid grid-3">
+        <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
+      </div>
+    </div>
+  </main>
+  <div id="site-footer-host"></div>
+  <script src="/js/api.js"></script><script src="/js/auth.js"></script><script src="/js/i18n.js"></script><script src="/js/ui.js"></script><script src="/js/voice-assistant.js"></script><script src="/js/pwa.js"></script>
+  <script>
+    (function () {
+      const { esc, formatINR, verificationBadge } = window.SevaUI;
+      async function loadCampaigns() {
+        const params = new URLSearchParams();
+        const q = document.getElementById('c-search').value.trim();
+        const cat = document.getElementById('c-cat').value;
+        const st = document.getElementById('c-status').value;
+        if (q) params.set('q', q);
+        if (cat !== 'All') params.set('category', cat);
+        if (st !== 'All') params.set('status', st);
+
+        const data = await window.SevaAPI.get(`/api/campaigns?${params.toString()}`);
+        const grid = document.getElementById('campaigns-grid');
+        const list = data.campaigns || [];
+        if (!list.length) {
+          grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1;">No campaigns found for selected filters.</div>';
+          return;
+        }
+        const photoForCat = (cat) => {
+          const s = String(cat || '').toLowerCase();
+          if (s.includes('health')) return '/assets/images/cause-healthcare.jpg';
+          if (s.includes('food') || s.includes('relief') || s.includes('disaster')) return '/assets/images/cause-relief.jpg';
+          if (s.includes('env') || s.includes('rural')) return '/assets/images/cause-environment.jpg';
+          if (s.includes('women')) return '/assets/images/cause-women.jpg';
+          if (s.includes('edu') || s.includes('child')) return '/assets/images/cause-education.jpg';
+          return '/assets/images/hero-impact.jpg';
+        };
+        grid.innerHTML = list.map((c) => `
+          <article class="card card-hover flex" style="flex-direction:column;justify-content:space-between;">
+            <div>
+              <img class="media-cover" src="${esc(c.photo_url || photoForCat(c.category))}" alt="${esc(c.title)}" />
+              <div class="flex-between mb-1">
+                <span class="badge badge-info">${esc(c.category)}</span>
+                ${verificationBadge(c.ngo_verification_status)}
+              </div>
+              <h3>${esc(c.title)}</h3>
+              <p class="text-xs text-muted">${esc(c.ngo_name)} · ${esc(c.location_city)}</p>
+              <p class="text-sm text-muted">${esc(c.description.slice(0, 125))}...</p>
+            </div>
+            <div>
+              <div class="text-xs text-muted mb-1 flex-between">
+                <span>Collected: <strong style="color:var(--navy);">${formatINR(c.amount_collected)}</strong></span>
+                <span>Reported Spent: <strong>${formatINR(c.reported_spent)}</strong></span>
+              </div>
+              <div class="progress-track mb-1"><div class="progress-fill" style="width:${c.progress_percent}%"></div></div>
+              <div class="text-xs text-muted mb-2">Goal: ${formatINR(c.target_amount)} (${c.progress_percent}%) · Remaining: ${formatINR(c.remaining_funds)}</div>
+              <div class="flex gap-sm">
+                <a href="/pages/donate.html?campaign=${c.id}" class="btn btn-sm btn-emerald" style="flex:1;">Donate via UPI</a>
+                <a href="/pages/campaign-details.html?id=${c.id}" class="btn btn-sm btn-outline">Inspect</a>
+              </div>
+            </div>
+          </article>
+        `).join('');
+      }
+      document.getElementById('c-search').addEventListener('input', loadCampaigns);
+      document.getElementById('c-cat').addEventListener('change', loadCampaigns);
+      document.getElementById('c-status').addEventListener('change', loadCampaigns);
+      loadCampaigns();
+    })();
+  </script>
+</body>
+</html>

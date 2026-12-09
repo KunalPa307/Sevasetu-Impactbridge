@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Campaign Details — SevaSetu | ImpactBridge</title>
+  <link rel="stylesheet" href="/css/tokens.css" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+</head>
+<body>
+  <div id="site-header-host"></div>
+  <main class="section-sm">
+    <div class="container" id="campaign-detail-root"><div class="skeleton"></div></div>
+  </main>
+  <div id="site-footer-host"></div>
+  <script src="/js/api.js"></script><script src="/js/auth.js"></script><script src="/js/i18n.js"></script><script src="/js/ui.js"></script><script src="/js/voice-assistant.js"></script><script src="/js/pwa.js"></script>
+  <script>
+    (async function () {
+      const { esc, formatINR, formatDate, verificationBadge, disclosureBadge, toast } = window.SevaUI;
+      const id = new URLSearchParams(window.location.search).get('id') || '1';
+      const root = document.getElementById('campaign-detail-root');
+
+      try {
+        const { campaign, utilisation_reports, activities, recent_donations } = await window.SevaAPI.get(`/api/campaigns/${id}`);
+        root.innerHTML = `
+          <div class="grid grid-3 mb-3">
+            <div class="card" style="grid-column:span 2;">
+              <div class="flex-between mb-1">
+                <span class="badge badge-info">${esc(campaign.category)}</span>
+                ${verificationBadge(campaign.ngo_verification_status)}
+              </div>
+              <h1>${esc(campaign.title)}</h1>
+              <p class="text-sm text-muted">By <a href="/pages/ngo-details.html?id=${campaign.ngo_id}" style="text-decoration:underline;font-weight:700;">${esc(campaign.ngo_name)}</a> · ${esc(campaign.location_city)}, ${esc(campaign.location_state)}</p>
+              <p>${esc(campaign.description)}</p>
+              <div class="alert alert-info mb-0">
+                <strong>Target Beneficiaries:</strong> ${esc(campaign.beneficiary_info || 'Community beneficiaries')} · Planned: ${campaign.planned_beneficiaries} · Reported Reached: ${campaign.reported_beneficiaries}
+              </div>
+            </div>
+            <div class="card card-navy">
+              <div class="text-xs" style="color:#94A3B8;">COLLECTION & UTILISATION LEDGER</div>
+              <div style="font-size:2rem;font-weight:800;margin:0.25rem 0;">${formatINR(campaign.amount_collected)}</div>
+              <div class="text-sm mb-2" style="color:#CBD5E1;">of ${formatINR(campaign.target_amount)} goal (${campaign.progress_percent}%)</div>
+              <div class="progress-track mb-2"><div class="progress-fill" style="width:${campaign.progress_percent}%"></div></div>
+              <div class="text-xs mb-2" style="color:#CBD5E1;">
+                Reported Spent: <strong>${formatINR(campaign.reported_spent)}</strong><br/>
+                Remaining Recorded Balance: <strong>${formatINR(campaign.remaining_funds)}</strong><br/>
+                Window: ${formatDate(campaign.start_date)} – ${formatDate(campaign.end_date)}
+              </div>
+              <div class="flex" style="flex-direction:column;gap:0.5rem;">
+                <a href="/pages/donate.html?campaign=${campaign.id}" class="btn btn-emerald">Donate via Simulated UPI</a>
+                <button type="button" id="save-camp-btn" class="btn btn-outline" style="color:#fff;background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.25);">☆ Save Campaign</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-2">
+            <div class="card">
+              <h3>Reported Fund Utilisation (${utilisation_reports.length})</h3>
+              <p class="text-xs text-muted">Clearly separates NGO self-reported lines from admin-reviewed and independently audited bills.</p>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Expense Item</th><th>Spent</th><th>Disclosure Stage</th></tr></thead>
+                  <tbody>
+                    ${utilisation_reports.length ? utilisation_reports.map((u) => `
+                      <tr>
+                        <td><strong>${esc(u.title)}</strong><br/><span class="text-xs text-muted">${esc(u.vendor_or_payee || '—')} · ${formatDate(u.expense_date)}</span></td>
+                        <td>${formatINR(u.spent_amount)}</td>
+                        <td>${disclosureBadge(u.disclosure_level)}</td>
+                      </tr>
+                    `).join('') : '<tr><td colspan="3">No expenditure reports submitted yet.</td></tr>'}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3>Recent Donations & Field Activities</h3>
+              <h4 class="text-sm">Field Activities</h4>
+              ${activities.map((a) => `<div class="text-sm mb-1">• <strong>${esc(a.title)}</strong> (${a.reported_beneficiaries} reached) ${verificationBadge(a.review_status)}</div>`).join('') || '<p class="text-xs text-muted">No field activities logged yet.</p>'}
+              <h4 class="text-sm mt-2">Latest Contributions</h4>
+              ${recent_donations.map((d) => `
+                <div class="flex-between text-xs" style="border-bottom:1px solid var(--border);padding:0.45rem 0;">
+                  <span><strong>${esc(d.donor_name)}</strong> · <span class="mono">${esc(d.reference_id)}</span></span>
+                  <span><strong>${formatINR(d.amount)}</strong> · <a href="/pages/impact-tracker.html?ref=${esc(d.reference_id)}" style="text-decoration:underline;">Track →</a></span>
+                </div>
+              `).join('') || '<p class="text-xs text-muted">Be the first to contribute.</p>'}
+            </div>
+          </div>
+        `;
+
+        document.getElementById('save-camp-btn')?.addEventListener('click', async () => {
+          if (!window.SevaAPI.getToken()) return toast('Please log in to save campaigns.', 'warning');
+          try {
+            const res = await window.SevaAPI.post('/api/saved/toggle', { item_type: 'campaign', item_id: campaign.id });
+            toast(res.saved ? 'Campaign saved!' : 'Removed from saved campaigns.');
+          } catch (err) { toast(err.message, 'error'); }
+        });
+      } catch (err) {
+        root.innerHTML = `<div class="alert alert-danger">${esc(err.message)}</div>`;
+      }
+    })();
+  </script>
+</body>
+</html>

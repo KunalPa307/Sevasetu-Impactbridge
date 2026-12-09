@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Volunteer Registration & Profile — SevaSetu | ImpactBridge</title>
+  <link rel="stylesheet" href="/css/tokens.css" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+</head>
+<body>
+  <div id="site-header-host"></div>
+  <main class="section-sm">
+    <div class="container" style="max-width:720px;">
+      <div class="card">
+        <h1>Volunteer Profile & Skill Matching</h1>
+        <p class="text-muted">Register as a volunteer or update your skills so SevaSetu recommends NGOs looking for your expertise.</p>
+        <div id="vol-reg-notice" class="alert alert-info"></div>
+        <form id="vol-profile-form">
+          <div id="vol-signup-fields">
+            <div class="grid grid-2">
+              <div class="form-group"><label>Full Name *</label><input id="vr-name" class="form-control" required /></div>
+              <div class="form-group"><label>Email *</label><input id="vr-email" class="form-control" type="email" required /></div>
+            </div>
+            <div class="grid grid-2">
+              <div class="form-group"><label>Password (min 8 chars) *</label><input id="vr-pass" class="form-control" type="password" minlength="8" required /></div>
+              <div class="form-group"><label>Phone</label><input id="vr-phone" class="form-control" /></div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="vr-skills">Your Skills (comma-separated) *</label>
+            <input id="vr-skills" class="form-control" placeholder="e.g., Web Development, Teaching, Medical First Aid, Marathi Translation" required />
+          </div>
+          <div class="form-group">
+            <label for="vr-interests">Preferred Causes (comma-separated)</label>
+            <input id="vr-interests" class="form-control" placeholder="e.g., Education, Healthcare, Disaster relief" />
+          </div>
+          <div class="grid grid-2">
+            <div class="form-group"><label for="vr-cities">Preferred Cities</label><input id="vr-cities" class="form-control" placeholder="e.g., Pune, Mumbai, Remote" /></div>
+            <div class="form-group"><label for="vr-avail">Availability</label><select id="vr-avail" class="form-control"><option>Weekends & Evenings</option><option>Weekdays</option><option>Flexible / Remote</option><option>On-Call Emergency</option></select></div>
+          </div>
+          <div class="form-group"><label for="vr-bio">Short Bio</label><textarea id="vr-bio" class="form-control" rows="2"></textarea></div>
+          <label class="text-sm flex gap-sm mb-2" style="align-items:center;"><input type="checkbox" id="vr-emerg" /> Available for Emergency Disaster/Relief Response</label>
+          <button type="submit" class="btn btn-emerald btn-lg">Save Volunteer Profile →</button>
+        </form>
+      </div>
+    </div>
+  </main>
+  <div id="site-footer-host"></div>
+  <script src="/js/api.js"></script><script src="/js/auth.js"></script><script src="/js/i18n.js"></script><script src="/js/ui.js"></script><script src="/js/voice-assistant.js"></script><script src="/js/pwa.js"></script>
+  <script>
+    (async function () {
+      const { toast } = window.SevaUI;
+      const session = await window.SevaAuth.fetchCurrentUser();
+      const notice = document.getElementById('vol-reg-notice');
+      const signupFields = document.getElementById('vol-signup-fields');
+
+      if (session?.user?.role === 'volunteer') {
+        signupFields.classList.add('hidden');
+        signupFields.querySelectorAll('input').forEach((i) => i.removeAttribute('required'));
+        notice.textContent = `Logged in as ${session.user.name}. Update your skills below for instant opportunity matching.`;
+        const prof = await window.SevaAPI.get('/api/volunteers/profile');
+        document.getElementById('vr-skills').value = (prof.profile.skills_list || []).join(', ');
+        document.getElementById('vr-interests').value = (prof.profile.interests_list || []).join(', ');
+        document.getElementById('vr-cities').value = (prof.profile.preferred_cities_list || []).join(', ');
+        document.getElementById('vr-avail').value = prof.profile.availability || 'Weekends & Evenings';
+        document.getElementById('vr-bio').value = prof.profile.bio || '';
+        document.getElementById('vr-emerg').checked = Boolean(prof.profile.emergency_ready);
+      } else {
+        notice.textContent = 'Create a Volunteer account and set your skills in one step.';
+      }
+
+      document.getElementById('vol-profile-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+          if (!session || session.user.role !== 'volunteer') {
+            const reg = await window.SevaAPI.post('/api/auth/register', {
+              name: document.getElementById('vr-name').value,
+              email: document.getElementById('vr-email').value,
+              password: document.getElementById('vr-pass').value,
+              phone: document.getElementById('vr-phone').value,
+              city: document.getElementById('vr-cities').value.split(',')[0]?.trim() || '',
+              role: 'volunteer'
+            });
+            window.SevaAPI.setSession(reg.token, reg.user);
+          }
+          await window.SevaAPI.put('/api/volunteers/profile', {
+            skills: document.getElementById('vr-skills').value,
+            interests: document.getElementById('vr-interests').value,
+            preferred_cities: document.getElementById('vr-cities').value,
+            availability: document.getElementById('vr-avail').value,
+            bio: document.getElementById('vr-bio').value,
+            emergency_ready: document.getElementById('vr-emerg').checked
+          });
+          toast('Volunteer profile saved!');
+          window.location.href = '/pages/dashboard-volunteer.html';
+        } catch (err) { toast(err.message, 'error'); }
+      });
+    })();
+  </script>
+</body>
+</html>

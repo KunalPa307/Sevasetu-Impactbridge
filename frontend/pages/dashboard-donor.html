@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Donor Dashboard — SevaSetu | ImpactBridge</title>
+  <link rel="stylesheet" href="/css/tokens.css" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/dashboards.css" />
+</head>
+<body>
+  <div id="site-header-host"></div>
+  <div class="dashboard-shell">
+    <aside class="dashboard-sidebar">
+      <span class="sidebar-role-pill">Donor / Citizen Portal</span>
+      <button type="button" class="sidebar-nav-btn active" data-tab="overview">📊 Overview & History</button>
+      <button type="button" class="sidebar-nav-btn" data-tab="journey">🧭 Donation Journey</button>
+      <button type="button" class="sidebar-nav-btn" data-tab="saved">★ Saved NGOs & Campaigns</button>
+      <button type="button" class="sidebar-nav-btn" data-tab="notifications">🔔 Notifications</button>
+      <a href="/pages/donate.html" class="sidebar-nav-btn">💳 New UPI Donation</a>
+      <a href="/pages/explore-ngos.html" class="sidebar-nav-btn">🔍 Explore NGOs</a>
+    </aside>
+
+    <main class="dashboard-main">
+      <div class="flex-between mb-3">
+        <div>
+          <h1 id="donor-welcome">Donor Dashboard</h1>
+          <p class="text-sm text-muted">Track every simulated UPI contribution, download receipts, and inspect reported utilisation.</p>
+        </div>
+        <a href="/pages/donate.html" class="btn btn-emerald">+ Make a Contribution</a>
+      </div>
+
+      <section id="tab-overview" class="tab-panel active">
+        <div class="grid grid-4 mb-2">
+          <div class="kpi-card"><div class="kpi-label">Total Contributed</div><div class="kpi-value" id="d-total">₹0</div></div>
+          <div class="kpi-card"><div class="kpi-label">Donations Made</div><div class="kpi-value" id="d-count">0</div></div>
+          <div class="kpi-card"><div class="kpi-label">Campaigns Supported</div><div class="kpi-value" id="d-camps">0</div></div>
+          <div class="kpi-card"><div class="kpi-label">Saved Items</div><div class="kpi-value" id="d-saved">0</div></div>
+        </div>
+        <div id="donor-crest-host" class="mb-3"></div>
+
+        <div class="card">
+          <h3>Donation History & Receipts</h3>
+          <div class="table-wrap" id="donor-history-table"></div>
+        </div>
+      </section>
+
+      <section id="tab-journey" class="tab-panel">
+        <div class="card mb-2">
+          <label for="journey-select" class="text-sm" style="font-weight:700;">Select Donation to Inspect 6-Step Transparency Journey:</label>
+          <select id="journey-select" class="form-control mt-1"></select>
+        </div>
+        <div id="donor-journey-host"></div>
+      </section>
+
+      <section id="tab-saved" class="tab-panel">
+        <div class="grid grid-2">
+          <div class="card"><h3>Saved NGOs</h3><div id="saved-ngos-list"></div></div>
+          <div class="card"><h3>Saved Campaigns</h3><div id="saved-camps-list"></div></div>
+        </div>
+      </section>
+
+      <section id="tab-notifications" class="tab-panel">
+        <div class="card">
+          <div class="flex-between mb-2"><h3>Notifications</h3><button type="button" id="mark-read-btn" class="btn btn-sm btn-outline">Mark All Read</button></div>
+          <div id="donor-notifs-list"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script src="/js/api.js"></script><script src="/js/auth.js"></script><script src="/js/i18n.js"></script><script src="/js/ui.js"></script><script src="/js/voice-assistant.js"></script><script src="/js/pwa.js"></script>
+  <script>
+    (async function () {
+      const { esc, formatINR, formatDate, disclosureBadge, verificationBadge, sevaCrestBadge, toast } = window.SevaUI;
+      const session = await window.SevaAuth.requirePageAuth(['donor', 'super_admin']);
+      if (!session) return;
+      document.getElementById('donor-welcome').textContent = `Welcome, ${session.user.name}`;
+
+      document.querySelectorAll('.sidebar-nav-btn[data-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.sidebar-nav-btn[data-tab]').forEach((b) => b.classList.remove('active'));
+          document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active'));
+          btn.classList.add('active');
+          document.getElementById(`tab-${btn.getAttribute('data-tab')}`).classList.add('active');
+        });
+      });
+
+      const donData = await window.SevaAPI.get('/api/donations/my');
+      const donations = donData.donations || [];
+      const successful = donations.filter((d) => d.payment_status === 'Successful');
+      const totalAmt = successful.reduce((s, d) => s + Number(d.amount), 0);
+
+      document.getElementById('d-total').textContent = formatINR(totalAmt);
+      document.getElementById('d-count').textContent = donations.length;
+      document.getElementById('d-camps').textContent = new Set(donations.map((d) => d.campaign_id)).size;
+
+      const donorStars = successful.length >= 5 ? 5 : successful.length >= 2 ? 4 : successful.length >= 1 ? 3 : 1;
+      document.getElementById('donor-crest-host').innerHTML = sevaCrestBadge({
+        tier: 'CITIZEN PHILANTHROPY CREST',
+        title: donorStars >= 4 ? 'Gold Humanitarian Supporter' : donorStars >= 3 ? 'Verified SevaSupporter' : 'SevaSetu Member Badge',
+        subtitle: `${successful.length} contribution(s) · ${formatINR(totalAmt)} supported across causes`,
+        stars: donorStars
+      });
+
+      document.getElementById('donor-history-table').innerHTML = donations.length ? `
+        <table>
+          <thead><tr><th>Reference ID</th><th>Campaign & NGO</th><th>Amount</th><th>Method</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>
+            ${donations.map((d) => `
+              <tr>
+                <td class="mono">${esc(d.reference_id)}<br/><span class="text-xs text-muted">${formatDate(d.created_at)}</span></td>
+                <td><strong>${esc(d.campaign_title)}</strong><br/><span class="text-xs text-muted">${esc(d.ngo_name)}</span></td>
+                <td><strong>${formatINR(d.amount)}</strong></td>
+                <td>${esc(d.payment_method)} ${d.is_simulated ? '<span class="badge badge-pending">Sim</span>' : ''}</td>
+                <td><span class="badge ${d.payment_status === 'Successful' ? 'badge-verified' : 'badge-pending'}">${esc(d.payment_status)}</span></td>
+                <td>
+                  <a href="/pages/impact-tracker.html?ref=${encodeURIComponent(d.reference_id)}" class="btn btn-sm btn-primary">Track</a>
+                  <a href="/api/donations/${d.id}/receipt.pdf" target="_blank" class="btn btn-sm btn-emerald">Signed PDF</a>
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      ` : '<div class="empty-state">No donations yet. Explore active campaigns to contribute.</div>';
+
+      const jSelect = document.getElementById('journey-select');
+      jSelect.innerHTML = donations.map((d) => `<option value="${d.id}">${esc(d.reference_id)} — ${esc(d.campaign_title)} (${formatINR(d.amount)})</option>`).join('');
+
+      async function loadJourney(id) {
+        if (!id) {
+          document.getElementById('donor-journey-host').innerHTML = '<div class="empty-state">Make a donation to inspect its 6-step journey.</div>';
+          return;
+        }
+        const { journey } = await window.SevaAPI.get(`/api/donations/${id}/tracker`);
+        document.getElementById('donor-journey-host').innerHTML = `
+          <div class="alert alert-info">${esc(journey.transparency_notice)}</div>
+          <div class="card"><div class="timeline">
+            ${journey.steps.map((s) => `
+              <div class="timeline-step ${s.completed ? 'done' : ''}">
+                <div class="flex-between mb-1"><strong>${s.step}. ${esc(s.title)}</strong>${disclosureBadge(s.disclosure_level)}</div>
+                <p class="text-sm text-muted mb-0">${esc(s.summary)}</p>
+              </div>
+            `).join('')}
+          </div></div>
+        `;
+      }
+      jSelect.addEventListener('change', () => loadJourney(jSelect.value));
+      if (donations.length) loadJourney(donations[0].id);
+
+      const savedData = await window.SevaAPI.get('/api/saved');
+      const sNgos = savedData.saved_ngos || [];
+      const sCamps = savedData.saved_campaigns || [];
+      document.getElementById('d-saved').textContent = sNgos.length + sCamps.length;
+      document.getElementById('saved-ngos-list').innerHTML = sNgos.map((n) => `
+        <div class="flex-between" style="border-bottom:1px solid var(--border);padding:0.6rem 0;">
+          <div><strong>${esc(n.name)}</strong><br/><span class="text-xs text-muted">${esc(n.city)} · ${verificationBadge(n.verification_status)}</span></div>
+          <a href="/pages/ngo-details.html?id=${n.id}" class="btn btn-sm btn-outline">Open</a>
+        </div>
+      `).join('') || '<p class="text-sm text-muted">No saved NGOs yet.</p>';
+
+      document.getElementById('saved-camps-list').innerHTML = sCamps.map((c) => `
+        <div class="flex-between" style="border-bottom:1px solid var(--border);padding:0.6rem 0;">
+          <div><strong>${esc(c.title)}</strong><br/><span class="text-xs text-muted">${esc(c.ngo_name)}</span></div>
+          <a href="/pages/campaign-details.html?id=${c.id}" class="btn btn-sm btn-outline">Open</a>
+        </div>
+      `).join('') || '<p class="text-sm text-muted">No saved campaigns yet.</p>';
+
+      const notifs = (await window.SevaAPI.get('/api/notifications')).notifications || [];
+      document.getElementById('donor-notifs-list').innerHTML = notifs.map((n) => `
+        <div style="border-bottom:1px solid var(--border);padding:0.6rem 0;">
+          <strong>${esc(n.title)}</strong> <span class="text-xs text-muted">${formatDate(n.created_at)}</span>
+          <p class="text-sm mb-0">${esc(n.message)}</p>
+        </div>
+      `).join('') || '<p class="text-sm text-muted">No notifications yet.</p>';
+
+      document.getElementById('mark-read-btn').addEventListener('click', async () => {
+        await window.SevaAPI.put('/api/notifications/read-all', {});
+        toast('Notifications marked read.');
+      });
+    })();
+  </script>
+</body>
+</html>

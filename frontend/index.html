@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SevaSetu | ImpactBridge — Connecting Contributions with Verified Social Impact</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="stylesheet" href="/css/tokens.css" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/motion.css" />
+  <link rel="stylesheet" href="/css/globe3d.css?v=21" />
+  <link rel="stylesheet" href="/css/india-map.css?v=16" />
+  <link rel="stylesheet" href="/css/3d-site.css?v=16" />
+</head>
+<body>
+  <div id="site-header-host"></div>
+
+  <!-- Live Impact Pulse Ribbon -->
+  <div class="pulse-ribbon" aria-label="Live Platform Transparency Ticker">
+    <div class="pulse-track" id="home-pulse-track">
+      <span><span class="live-pulse-dot"></span> Live Ledger Active · Loading verified transparency feed...</span>
+    </div>
+  </div>
+
+  <main>
+    <!-- Hero Section -->
+    <section class="section hero-animated-bg" style="color:#fff;padding:4rem 0 3.5rem;">
+      <div class="container grid grid-2" style="align-items:center;gap:2.5rem;position:relative;z-index:2;">
+        <div class="reveal">
+          <div class="badge" style="background:rgba(46,204,113,0.18);color:#2ECC71;border:1px solid rgba(46,204,113,0.4);margin-bottom:1rem;" data-i18n="hero_eyebrow">
+            DISCOVER → VERIFY → CONTRIBUTE → TRACK → REVIEW → MEASURE IMPACT
+          </div>
+          <h1 style="color:#fff;font-size:clamp(2rem,4vw,2.95rem);line-height:1.15;" data-i18n="hero_title">
+            Connecting Contributions with Verified Social Impact
+          </h1>
+          <p style="color:#CBD5E1;font-size:1.05rem;max-width:560px;" data-i18n="hero_sub">
+            SevaSetu (ImpactBridge) brings radical donation transparency, admin-reviewed NGO verification, UPI journey tracking, and accessible community support into one trusted civic-tech ecosystem.
+          </p>
+          <div class="flex gap-md mt-2" style="flex-wrap:wrap;">
+            <a href="/pages/explore-ngos.html" class="btn btn-emerald btn-lg" data-motion="magnetic" data-i18n="cta_explore">Explore All NGOs</a>
+            <a href="/pages/impact-tracker.html" class="btn btn-gold btn-lg" data-motion="magnetic" data-i18n="cta_track">Track a Donation</a>
+            <a href="/pages/i-need-help.html" class="btn btn-outline btn-lg" data-motion="magnetic" style="background:rgba(255,255,255,0.08);color:#fff;border-color:rgba(255,255,255,0.28);" data-i18n="cta_help">Request Help / SOS</a>
+          </div>
+          <p class="text-xs mt-2" style="color:#94A3B8;" data-i18n="disclaimer_sim">
+            Development Notice: UPI payments use a simulated test gateway. Verification badges reflect SevaSetu admin review of submitted records and never constitute a guarantee of offline fund usage.
+          </p>
+        </div>
+
+        <!-- Hero Auto-Cycling Kinetic Photo Showcase + Fintech Impact Snapshot -->
+        <div class="flex" style="flex-direction:column;gap:1rem;">
+          <div class="kinetic-photo-stage reveal" id="hero-kinetic-stage" title="Move cursor across photo for kinetic shake & burst">
+            <div class="kinetic-slides-wrap" id="hero-kinetic-slides">
+              <img class="kinetic-slide active" src="/assets/images/hero-impact.jpg" data-title="Solar Smart-Kits & Rural Digital Classrooms" data-tag="Education · Pune & Nashik" alt="Indian primary schoolchildren learning with solar tablets" />
+              <img class="kinetic-slide" src="/assets/images/cause-healthcare.jpg" data-title="Mobile Primary Clinics & Maternal Care" data-tag="Healthcare · Bengaluru" alt="Doctor conducting maternal checkup beside mobile clinic van" />
+              <img class="kinetic-slide" src="/assets/images/cause-relief.jpg" data-title="Volunteer Ration Kits & Clean Water Drives" data-tag="Food & Relief · Gujarat" alt="Volunteers distributing ration kits and clean water filters" />
+              <img class="kinetic-slide" src="/assets/images/cause-education.jpg" data-title="Evening Solar Study Centres" data-tag="Literacy · Maharashtra" alt="Children studying with solar study lamp" />
+              <img class="kinetic-slide" src="/assets/images/cause-environment.jpg" data-title="Aravalli Watershed & Native Saplings" data-tag="Environment · Rajasthan" alt="Village volunteers planting native saplings by check-dam" />
+              <img class="kinetic-slide" src="/assets/images/cause-women.jpg" data-title="Women Artisans & Digital Bookkeeping" data-tag="Women Empowerment · Mumbai" alt="Women artisans learning tailoring and UPI bookkeeping" />
+            </div>
+            <div class="hero-photo-caption flex-between">
+              <div>
+                <span class="badge badge-verified" id="kinetic-tag">Education · Pune & Nashik</span>
+                <div style="font-weight:700;margin-top:2px;" id="kinetic-caption">Solar Smart-Kits & Rural Digital Classrooms</div>
+              </div>
+              <div class="flex gap-sm" style="align-items:center;">
+                <div class="kinetic-dots" id="kinetic-dots"></div>
+                <button type="button" id="kinetic-prev" class="btn btn-sm btn-outline" style="padding:0.2rem 0.45rem;background:rgba(255,255,255,0.14);color:#fff;border-color:rgba(255,255,255,0.3);">‹</button>
+                <button type="button" id="kinetic-next" class="btn btn-sm btn-outline" style="padding:0.2rem 0.45rem;background:rgba(255,255,255,0.14);color:#fff;border-color:rgba(255,255,255,0.3);">›</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card reveal" style="background:rgba(255,255,255,0.98);color:var(--text);padding:1.25rem;">
+            <div class="flex-between mb-1">
+              <div>
+                <span class="text-xs text-muted" style="font-weight:700;text-transform:uppercase;">Live Platform Transparency</span>
+                <h3 style="margin:0;">Impact Ledger Snapshot</h3>
+              </div>
+              <span class="badge badge-verified">Live Telemetry</span>
+            </div>
+            <div class="grid grid-2" style="gap:0.75rem;">
+              <div class="card" style="background:var(--bg);padding:0.75rem;">
+                <div class="text-xs text-muted">Connected NGOs (Verified / Enrolled)</div>
+                <div style="font-size:1.35rem;font-weight:800;color:var(--navy);" id="stat-ngos">—</div>
+                <div class="text-xs text-muted" id="stat-states">— States/UTs covered</div>
+              </div>
+              <div class="card" style="background:var(--bg);padding:0.75rem;">
+                <div class="text-xs text-muted">Volunteers & Donors Enrolled</div>
+                <div style="font-size:1.35rem;font-weight:800;color:var(--navy);" id="stat-volunteers">—</div>
+                <div class="text-xs text-muted" id="stat-donors">— active opportunities</div>
+              </div>
+              <div class="card" style="background:var(--bg);padding:0.75rem;">
+                <div class="text-xs text-muted">Campaigns Funded (Sim. UPI)</div>
+                <div style="font-size:1.35rem;font-weight:800;color:var(--emerald-dark);" id="stat-collected">—</div>
+                <div class="text-xs text-muted" id="stat-spent-inline">Reported Spent: —</div>
+              </div>
+              <div class="card" style="background:var(--bg);padding:0.75rem;">
+                <div class="text-xs text-muted">Reported Beneficiaries</div>
+                <div style="font-size:1.35rem;font-weight:800;color:var(--gold-dark);" id="stat-beneficiaries">—</div>
+                <div class="text-xs text-muted" id="stat-campaigns-count">— Active Campaigns</div>
+              </div>
+            </div>
+            <div class="mt-2" style="background:var(--emerald-soft);padding:0.65rem 0.85rem;border-radius:var(--radius-sm);font-size:0.8rem;color:#146C3B;">
+              <strong>Quick Lookup:</strong> Track sample UPI ref <span class="mono">SEVA-UPI-2026-8801</span> on <a href="/pages/impact-tracker.html?ref=SEVA-UPI-2026-8801" style="text-decoration:underline;font-weight:700;">Impact Tracker →</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive 3D Social Impact Globe -->
+    <section id="home-3d-globe-host"></section>
+
+    <!-- Live Rupee-to-Impact Flow Constellation -->
+    <section class="section-sm" data-motion="fade-up">
+      <div class="container">
+        <div id="home-flow-constellation"></div>
+      </div>
+    </section>
+
+    <!-- Dynamic All-India Choropleth Impact Map (36 States/UTs & 760 Districts) -->
+    <section class="section-sm" data-motion="fade-up">
+      <div class="container">
+        <div class="flex-between mb-2">
+          <div>
+            <h2 data-i18n="sec_map_title">All-India State & District Impact Map</h2>
+            <p class="text-sm text-muted mb-0">Explore live NGO density, collected funds, and reported expenditure across 36 Indian States/UTs and 760 districts.</p>
+          </div>
+          <a href="/pages/explore-ngos.html" class="btn btn-sm btn-outline">Open Full NGO Directory →</a>
+        </div>
+        <div id="home-cause-pills" class="cause-explorer-strip"></div>
+        <div id="home-india-map"></div>
+      </div>
+    </section>
+
+    <!-- Ground Impact Photo Showcase -->
+    <section class="section-sm" data-motion="fade-up">
+      <div class="container">
+        <div class="flex-between mb-2">
+          <div>
+            <h2>Real-World Impact Across India</h2>
+            <p class="text-muted text-sm mb-0">Illustrative community programmes across Education, Healthcare, Food Security & Disaster Relief (verified field photos require admin review per activity).</p>
+          </div>
+          <a href="/pages/campaigns.html" class="btn btn-sm btn-outline">Browse All Causes →</a>
+        </div>
+        <div id="home-impact-gallery" class="grid grid-3" data-motion="stagger">
+          <div class="gallery-card card-hover">
+            <img src="/assets/images/cause-education.jpg" alt="Rural Indian students studying around a solar study lamp in Maharashtra" />
+            <div style="padding:1rem;">
+              <span class="badge badge-info mb-1">Education & Literacy</span>
+              <h4 style="margin-bottom:0.25rem;">Community Learning & Solar Study Kits</h4>
+              <p class="text-xs text-muted mb-0">Helping rural ZP students continue evening STEM lessons in Pune & Nashik clusters.</p>
+            </div>
+          </div>
+          <div class="gallery-card card-hover">
+            <img src="/assets/images/cause-healthcare.jpg" alt="Doctor conducting maternal health checkup beside a mobile clinic van" />
+            <div style="padding:1rem;">
+              <span class="badge badge-verified mb-1">Healthcare & Maternal Care</span>
+              <h4 style="margin-bottom:0.25rem;">Mobile Primary Clinics & Anaemia Screening</h4>
+              <p class="text-xs text-muted mb-0">Bringing prenatal diagnostics and essential supplements to peri-urban settlements.</p>
+            </div>
+          </div>
+          <div class="gallery-card card-hover">
+            <img src="/assets/images/cause-relief.jpg" alt="Youth volunteers distributing dry ration kits and clean water filters" />
+            <div style="padding:1rem;">
+              <span class="badge badge-pending mb-1">Food Security & Relief</span>
+              <h4 style="margin-bottom:0.25rem;">Volunteer-Led Ration & Clean Water Drives</h4>
+              <p class="text-xs text-muted mb-0">Rapid community dispatch with batch-tracked dry rations and water filtration kits.</p>
+            </div>
+          </div>
+          <div class="gallery-card card-hover">
+            <img src="/assets/images/cause-environment.jpg" alt="Village volunteers planting native tree saplings by watershed check-dam" />
+            <div style="padding:1rem;">
+              <span class="badge badge-verified mb-1">Environment & Watersheds</span>
+              <h4 style="margin-bottom:0.25rem;">Check-Dams & Native Afforestation</h4>
+              <p class="text-xs text-muted mb-0">Restoring rural water tables and raising 15,000+ native saplings with women farmer groups.</p>
+            </div>
+          </div>
+          <div class="gallery-card card-hover">
+            <img src="/assets/images/cause-women.jpg" alt="Indian women artisans learning tailoring and digital UPI bookkeeping" />
+            <div style="padding:1rem;">
+              <span class="badge badge-info mb-1">Women Empowerment</span>
+              <h4 style="margin-bottom:0.25rem;">Vocational Tailoring & UPI Micro-Enterprises</h4>
+              <p class="text-xs text-muted mb-0">Certified skill training and transparent livelihood toolkits for urban and rural women.</p>
+            </div>
+          </div>
+          <div class="gallery-card card-hover">
+            <img src="/assets/images/hero-impact.jpg" alt="Rural schoolchildren using solar tablets with teacher" />
+            <div style="padding:1rem;">
+              <span class="badge badge-verified mb-1">Child Welfare & Tech</span>
+              <h4 style="margin-bottom:0.25rem;">Bilingual Solar Smart-Classrooms</h4>
+              <p class="text-xs text-muted mb-0">Offline-capable regional language learning hubs tracked from purchase invoice to attendance log.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6-Stage Transparency Core Concept -->
+    <section class="section">
+      <div class="container">
+        <div class="flex-between mb-3">
+          <div>
+            <h2 data-i18n="sec_how_title">How SevaSetu Solves the NGO Trust Deficit</h2>
+            <p class="text-muted">Clear separation between payment records, self-reported expenses, admin-reviewed evidence, and audited disclosures.</p>
+          </div>
+          <a href="/pages/about.html" class="btn btn-outline">Read Methodology →</a>
+        </div>
+        <div class="grid grid-3" data-motion="stagger">
+          <div class="card card-hover">
+            <span class="badge badge-info mb-1">1 · Discover & Verify</span>
+            <h4>Public NGO Directory & Admin Review</h4>
+            <p class="text-sm text-muted">Anyone can explore NGOs without logging in, compare verification statuses, and inspect NGO Darpan external links. Uploads never auto-verify.</p>
+          </div>
+          <div class="card card-hover">
+            <span class="badge badge-verified mb-1">2 · Contribute & Track</span>
+            <h4>UPI & QR Donation Journey</h4>
+            <p class="text-sm text-muted">Track every contribution across 6 stages—from receipt generation to reported allocation, vendor bills, field photos, and outcome reports.</p>
+          </div>
+          <div class="card card-hover">
+            <span class="badge badge-pending mb-1">3 · Connect & Protect</span>
+            <h4>Volunteer, Beneficiary & Emergency SOS</h4>
+            <p class="text-sm text-muted">Skill-matched volunteering, consent-protected assistance requests, 8-language voice assistant, and Emergency SOS with official 112/108 helplines.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Featured Campaigns -->
+    <section class="section" style="background:rgba(255,255,255,0.52);backdrop-filter:blur(8px);border-top:1px solid var(--border);border-bottom:1px solid var(--border);">
+      <div class="container">
+        <div class="flex-between mb-3">
+          <div>
+            <h2 data-i18n="sec_campaigns_title">Active Transparent Campaigns</h2>
+            <p class="text-muted">Follow live collection vs. reported utilisation across verified Indian initiatives.</p>
+          </div>
+          <a href="/pages/campaigns.html" class="btn btn-primary">All Campaigns →</a>
+        </div>
+        <div id="home-campaigns-grid" class="grid grid-3">
+          <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
+        </div>
+        <div id="home-impact-calc" class="mt-3"></div>
+      </div>
+    </section>
+
+    <!-- Stories of Change — Verified NGO Field Blogs -->
+    <section class="section" id="stories-of-change" data-motion="fade-up">
+      <div class="container">
+        <div class="flex-between mb-2" style="flex-wrap:wrap;gap:1rem;">
+          <div>
+            <span class="badge badge-verified mb-1">Verified NGO Field Blogs</span>
+            <h2 style="margin:0 0 0.25rem;">Stories of Change</h2>
+            <p class="text-muted text-sm mb-0">Success stories, education drives, plantation camps, healthcare outreach, events &amp; transparent fund utilisation published strictly by Admin-Verified NGOs.</p>
+          </div>
+          <div class="flex gap-sm" style="flex-wrap:wrap;">
+            <a href="/pages/stories.html" class="btn btn-primary">All Stories →</a>
+            <a href="/pages/dashboard-ngo.html#stories" class="btn btn-outline">✍️ NGO Blog Portal</a>
+          </div>
+        </div>
+
+        <div class="cause-explorer-strip mb-3" id="home-stories-pills">
+          <button type="button" class="cause-pill active" data-blog-cat="All">All</button>
+          <button type="button" class="cause-pill" data-blog-cat="Success Stories">Success Stories</button>
+          <button type="button" class="cause-pill" data-blog-cat="Education">Education</button>
+          <button type="button" class="cause-pill" data-blog-cat="Environment">Environment</button>
+          <button type="button" class="cause-pill" data-blog-cat="Healthcare">Healthcare</button>
+          <button type="button" class="cause-pill" data-blog-cat="Events">Events</button>
+          <button type="button" class="cause-pill" data-blog-cat="Fund Utilization">Fund Utilization</button>
+        </div>
+
+        <div id="home-stories-grid" class="grid grid-3">
+          <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Verified NGOs & Ecosystem Portals -->
+    <section class="section">
+      <div class="container">
+        <div class="flex-between mb-3">
+          <div>
+            <h2>All Connected Organisations (<span id="home-ngos-total">0</span>)</h2>
+            <p class="text-muted">Inspect statutory details, verification history, and formula-driven Impact Scorecards across every enrolled NGO.</p>
+          </div>
+          <div class="flex gap-sm">
+            <a href="/pages/impact-tracker.html#all-ngos" class="btn btn-primary">Track All NGOs →</a>
+            <a href="/pages/explore-ngos.html" class="btn btn-outline">Filter & Map View →</a>
+          </div>
+        </div>
+        <div id="home-ngos-grid" class="grid grid-3">
+          <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Role Portals & Callout -->
+    <section class="section" style="background:rgba(240,243,248,0.62);backdrop-filter:blur(8px);">
+      <div class="container">
+        <h2 class="mb-2">Five Dedicated Role Portals</h2>
+        <div class="grid grid-4">
+          <a href="/pages/register.html?role=donor" class="card card-hover">
+            <strong>Donor / Citizen</strong>
+            <p class="text-sm text-muted mt-1">Donate via UPI, download receipts, track fund utilisation, and save favourite NGOs.</p>
+          </a>
+          <a href="/pages/ngo-register.html" class="card card-hover">
+            <strong>NGO Admin</strong>
+            <p class="text-sm text-muted mt-1">Submit documents, launch campaigns, publish expenses, manage volunteers & collaborations.</p>
+          </a>
+          <a href="/pages/volunteer-register.html" class="card card-hover">
+            <strong>Volunteer</strong>
+            <p class="text-sm text-muted mt-1">Get skill-based NGO matches, track applications, log hours, and earn certificates.</p>
+          </a>
+          <a href="/pages/i-need-help.html" class="card card-hover">
+            <strong>Beneficiary & SOS</strong>
+            <p class="text-sm text-muted mt-1">Request help privately, access government schemes, or trigger Emergency SOS alerts.</p>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="site-footer-host"></div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/i18n.js"></script>
+  <script src="/js/ui.js"></script>
+  <script src="/js/motion-engine.js"></script>
+  <script src="/js/impact-flow-canvas.js"></script>
+  <script src="/js/impact-globe-3d.js?v=21"></script>
+  <script src="/js/3d-experience.js?v=16"></script>
+  <script src="/js/map.js?v=16"></script>
+  <script src="/js/voice-assistant.js"></script>
+  <script src="/js/pwa.js?v=16"></script>
+  <script>
+    (async function () {
+      const { esc, formatINR, verificationBadge } = window.SevaUI;
+      if (window.Seva3D) {
+        window.Seva3D.initCauseExplorerPills('home-cause-pills', 'home-india-map');
+        window.Seva3D.renderImpactCalculator('home-impact-calc');
+      }
+      let flowStop = null;
+      let globeStop = null;
+      let activeBlogCat = 'All';
+
+      async function loadHomeStories() {
+        const grid = document.getElementById('home-stories-grid');
+        if (!grid) return;
+        try {
+          const qs = activeBlogCat !== 'All' ? `?category=${encodeURIComponent(activeBlogCat)}` : '';
+          const bData = await window.SevaAPI.get(`/api/blogs${qs}`);
+          const list = (bData.blogs || []).slice(0, 6);
+          if (!list.length) {
+            grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1;">No published stories in this category yet.</div>';
+            return;
+          }
+          grid.innerHTML = list.map((b) => `
+            <article class="card card-hover flex" style="flex-direction:column;justify-content:space-between;">
+              <div>
+                <div class="seva-photo-motion-wrap" style="height:175px;margin-bottom:0.8rem;">
+                  <a href="/pages/blog-details.html?id=${b.id}" style="display:block;height:100%;">
+                    <img src="${esc(b.image_url)}" alt="${esc(b.title)}" class="seva-photo-motion-img" style="width:100%;height:100%;object-fit:cover;cursor:pointer;" />
+                  </a>
+                </div>
+                <div class="flex-between mb-1">
+                  <span class="badge badge-info">${esc(b.category)}</span>
+                  ${verificationBadge(b.ngo_verification_status)}
+                </div>
+                <h3 style="font-size:1.05rem;margin-bottom:0.25rem;">${esc(b.title)}</h3>
+                <p class="text-xs text-muted mb-1">${esc(b.ngo_name)} · ${esc(b.ngo_city)}, ${esc(b.ngo_state)}</p>
+                <p class="text-sm text-muted">${esc(b.summary)}</p>
+              </div>
+              <div class="flex gap-sm mt-1" style="border-top:1px solid var(--border);padding-top:0.75rem;">
+                <a href="/pages/blog-details.html?id=${b.id}" class="btn btn-sm btn-primary" style="flex:1;">Read More →</a>
+                <button type="button" class="btn btn-sm btn-outline home-share-blog" data-id="${b.id}" data-title="${esc(b.title)}">🔗 Share</button>
+              </div>
+            </article>
+          `).join('');
+
+          grid.querySelectorAll('.home-share-blog').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+              const url = `${window.location.origin}/pages/blog-details.html?id=${btn.getAttribute('data-id')}`;
+              const title = btn.getAttribute('data-title');
+              try {
+                if (navigator.share) { await navigator.share({ title, url }); return; }
+                await navigator.clipboard.writeText(url);
+                window.SevaUI.toast('Story link copied!');
+              } catch {}
+            });
+          });
+        } catch {}
+      }
+
+      document.getElementById('home-stories-pills')?.querySelectorAll('[data-blog-cat]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#home-stories-pills .cause-pill').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          activeBlogCat = btn.getAttribute('data-blog-cat');
+          loadHomeStories();
+        });
+      });
+
+      // Auto-cycling + Mouse-Reactive Kinetic / Shaking Photo Stage
+      (function initKineticShowcase() {
+        const stage = document.getElementById('hero-kinetic-stage');
+        const slides = Array.from(document.querySelectorAll('#hero-kinetic-slides .kinetic-slide'));
+        const dotsHost = document.getElementById('kinetic-dots');
+        const capEl = document.getElementById('kinetic-caption');
+        const tagEl = document.getElementById('kinetic-tag');
+        if (!stage || !slides.length) return;
+
+        let idx = 0;
+        let shakeTimer = null;
+        let lastBurst = 0;
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        dotsHost.innerHTML = slides.map((_, i) => `<button type="button" class="kinetic-dot ${i === 0 ? 'active' : ''}" data-idx="${i}" aria-label="Slide ${i + 1}"></button>`).join('');
+
+        function showSlide(n) {
+          idx = (n + slides.length) % slides.length;
+          slides.forEach((s, i) => s.classList.toggle('active', i === idx));
+          dotsHost.querySelectorAll('.kinetic-dot').forEach((d, i) => d.classList.toggle('active', i === idx));
+          capEl.textContent = slides[idx].dataset.title || '';
+          tagEl.textContent = slides[idx].dataset.tag || '';
+        }
+
+        dotsHost.querySelectorAll('.kinetic-dot').forEach((d) => {
+          d.addEventListener('click', () => showSlide(Number(d.dataset.idx)));
+        });
+        document.getElementById('kinetic-prev')?.addEventListener('click', () => showSlide(idx - 1));
+        document.getElementById('kinetic-next')?.addEventListener('click', () => showSlide(idx + 1));
+
+        setInterval(() => showSlide(idx + 1), 3600);
+
+        if (!reduced) {
+          stage.addEventListener('mousemove', (e) => {
+            const r = stage.getBoundingClientRect();
+            const x = e.clientX - r.left;
+            const y = e.clientY - r.top;
+            const jx = (Math.random() - 0.5) * 9;
+            const jy = (Math.random() - 0.5) * 9;
+            const jr = (Math.random() - 0.5) * 2.2;
+            const rx = ((y / r.height) - 0.5) * -7;
+            const ry = ((x / r.width) - 0.5) * 7;
+            stage.style.transform = `perspective(900px) translate(${jx.toFixed(1)}px, ${jy.toFixed(1)}px) rotate(${jr.toFixed(2)}deg) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) scale(1.015)`;
+
+            clearTimeout(shakeTimer);
+            shakeTimer = setTimeout(() => { stage.style.transform = ''; }, 140);
+
+            const now = performance.now();
+            if (now - lastBurst > 55) {
+              lastBurst = now;
+              const colors = ['#2ECC71', '#FCA311', '#38BDF8', '#FFFFFF'];
+              for (let k = 0; k < 3; k++) {
+                const p = document.createElement('span');
+                p.className = 'kinetic-shard-burst';
+                p.style.left = `${x}px`;
+                p.style.top = `${y}px`;
+                p.style.background = colors[Math.floor(Math.random() * colors.length)];
+                p.style.setProperty('--bx', `${((Math.random() - 0.5) * 70).toFixed(0)}px`);
+                p.style.setProperty('--by', `${((Math.random() - 0.5) * 70).toFixed(0)}px`);
+                stage.appendChild(p);
+                setTimeout(() => p.remove(), 540);
+              }
+            }
+          });
+
+          stage.addEventListener('mouseleave', () => { stage.style.transform = ''; });
+        }
+      })();
+
+      let lastAnalyticsSig = '';
+      let lastCampaignsSig = '';
+      let lastNgosSig = '';
+      let lastStoriesSig = '';
+      let lastRefreshAt = 0;
+      let isRefreshing = false;
+      let pendingMapNgos = null;
+      let mapObserverBound = false;
+
+      function scheduleMapRender(ngos) {
+        const mapHost = document.getElementById('home-india-map');
+        if (!mapHost) return;
+        const mapSig = ngos.map((n) => `${n.id}:${n.verification_status}:${n.total_funds_collected}`).join('|');
+        if (mapHost.dataset.mapSig === mapSig) return;
+        pendingMapNgos = { ngos, mapSig };
+
+        const runRender = () => {
+          if (!pendingMapNgos) return;
+          const { ngos: latestNgos, mapSig: latestSig } = pendingMapNgos;
+          mapHost.dataset.mapSig = latestSig;
+          pendingMapNgos = null;
+          window.SevaMap.renderNgoMap('home-india-map', latestNgos);
+          if (window.Seva3D) {
+            window.Seva3D.initCauseExplorerPills('home-cause-pills', 'home-india-map');
+          }
+        };
+
+        if (!('IntersectionObserver' in window)) {
+          runRender();
+          return;
+        }
+        if (!mapObserverBound) {
+          mapObserverBound = true;
+          const mapObs = new IntersectionObserver((entries) => {
+            if (entries[0]?.isIntersecting) {
+              runRender();
+              mapObs.disconnect();
+            }
+          }, { rootMargin: '500px 0px' });
+          mapObs.observe(mapHost);
+        } else if (mapHost.dataset.mapSig) {
+          runRender();
+        }
+      }
+
+      async function refreshLiveHomeData(force = false) {
+        const now = Date.now();
+        if (isRefreshing || (!force && now - lastRefreshAt < 12000)) return;
+        isRefreshing = true;
+        lastRefreshAt = now;
+
+        try {
+          const qs = activeBlogCat !== 'All' ? `?category=${encodeURIComponent(activeBlogCat)}` : '';
+          const [analyticsRes, campRes, ngoRes, blogRes] = await Promise.allSettled([
+            window.SevaAPI.get('/api/impact-reports/analytics'),
+            window.SevaAPI.get('/api/campaigns'),
+            window.SevaAPI.get('/api/ngos'),
+            window.SevaAPI.get(`/api/blogs${qs}`)
+          ]);
+
+          if (analyticsRes.status === 'fulfilled' && analyticsRes.value) {
+            const analytics = analyticsRes.value;
+            const t = analytics.totals || {};
+            const aSig = JSON.stringify([t, (analytics.campaign_comparison || []).length, (analytics.all_ngos_ledger || []).length]);
+            if (aSig !== lastAnalyticsSig) {
+              lastAnalyticsSig = aSig;
+              document.getElementById('stat-ngos').textContent = `${t.verified_ngos || 0} / ${t.total_ngos || 0}`;
+              document.getElementById('stat-states').textContent = `${t.states_covered || 0} States & UTs active`;
+              document.getElementById('stat-volunteers').textContent = `${t.total_volunteers_enrolled || 0} Vol · ${t.total_donors_enrolled || 0} Donors`;
+              document.getElementById('stat-donors').textContent = `${t.total_beneficiaries_enrolled || 0} Beneficiaries · ${t.open_volunteer_opportunities || 0} open roles`;
+
+              window.SevaMotion.springCounter(document.getElementById('stat-collected'), t.total_collected_inr || 0, { prefix: '₹' });
+              window.SevaMotion.springCounter(document.getElementById('stat-beneficiaries'), t.total_reported_beneficiaries || 0);
+              document.getElementById('stat-spent-inline').textContent = `Reported Spent: ${formatINR(t.total_reported_spent_inr || 0)}`;
+              document.getElementById('stat-campaigns-count').textContent = `${t.active_campaigns || 0} Active Campaigns`;
+
+              if (flowStop) flowStop();
+              flowStop = window.SevaFlowCanvas.renderRupeeFlow('home-flow-constellation', analytics);
+
+              const globeViewport = document.getElementById('home-3d-globe-host-viewport');
+              if (!globeViewport || !globeViewport.matches(':hover')) {
+                if (globeStop) globeStop();
+                globeStop = window.SevaGlobe3D.render3DImpactGlobe('home-3d-globe-host', analytics);
+              }
+
+              const ledger = analytics.all_ngos_ledger || [];
+              const ribbonItems = [
+                `Connected NGOs: ${t.total_ngos || 0} (${t.verified_ngos || 0} Admin-Verified)`,
+                `Volunteers Enrolled: ${t.total_volunteers_enrolled || 0}`,
+                `States & UTs Active: ${t.states_covered || 0}`,
+                `Simulated UPI Raised: ${formatINR(t.total_collected_inr || 0)}`,
+                ...ledger.slice(0, 6).map((n) => `${n.name} (${n.state}) — ${n.verification_status} · ${formatINR(n.funds_collected)}`)
+              ];
+              const ribbonHtml = ribbonItems.map((txt) => `<span><span class="live-pulse-dot" style="margin-right:6px;"></span>${esc(txt)}</span>`).join('');
+              document.getElementById('home-pulse-track').innerHTML = ribbonHtml + ribbonHtml;
+            }
+          }
+
+          if (campRes.status === 'fulfilled' && campRes.value) {
+            const list = (campRes.value.campaigns || []).slice(0, 3);
+            const cSig = JSON.stringify(list.map((c) => [c.id, c.amount_collected, c.progress_percent, c.ngo_verification_status]));
+            if (cSig !== lastCampaignsSig) {
+              lastCampaignsSig = cSig;
+              const photoForCat = (cat) => {
+                const c = String(cat || '').toLowerCase();
+                if (c.includes('health')) return '/assets/images/cause-healthcare.jpg';
+                if (c.includes('food') || c.includes('relief') || c.includes('disaster')) return '/assets/images/cause-relief.jpg';
+                if (c.includes('env') || c.includes('rural')) return '/assets/images/cause-environment.jpg';
+                if (c.includes('women')) return '/assets/images/cause-women.jpg';
+                if (c.includes('edu') || c.includes('child')) return '/assets/images/cause-education.jpg';
+                return '/assets/images/hero-impact.jpg';
+              };
+              document.getElementById('home-campaigns-grid').innerHTML = list.map((c) => `
+                <article class="card card-hover flex" style="flex-direction:column;justify-content:space-between;">
+                  <div>
+                    <img class="media-cover" loading="lazy" src="${esc(c.photo_url || photoForCat(c.category))}" alt="${esc(c.title)}" />
+                    <div class="flex-between mb-1">
+                      <span class="badge badge-info">${esc(c.category)}</span>
+                      ${verificationBadge(c.ngo_verification_status)}
+                    </div>
+                    <h3>${esc(c.title)}</h3>
+                    <p class="text-xs text-muted mb-1">${esc(c.ngo_name)} · ${esc(c.location_city)}</p>
+                    <p class="text-sm text-muted">${esc(c.description.slice(0, 120))}...</p>
+                  </div>
+                  <div>
+                    <div class="flex-between text-xs mb-1">
+                      <strong>${formatINR(c.amount_collected)} raised</strong>
+                      <span class="text-muted">Goal ${formatINR(c.target_amount)} (${c.progress_percent}%)</span>
+                    </div>
+                    <div class="progress-track mb-2"><div class="progress-fill" style="width:${c.progress_percent}%"></div></div>
+                    <div class="flex gap-sm">
+                      <a href="/pages/donate.html?campaign=${c.id}" class="btn btn-sm btn-emerald" style="flex:1;">Donate (Sim. UPI)</a>
+                      <a href="/pages/campaign-details.html?id=${c.id}" class="btn btn-sm btn-outline">Details</a>
+                    </div>
+                  </div>
+                </article>
+              `).join('');
+            }
+          }
+
+          if (ngoRes.status === 'fulfilled' && ngoRes.value) {
+            const ngos = ngoRes.value.ngos || [];
+            const nSig = JSON.stringify(ngos.map((n) => [n.id, n.verification_status, n.active_campaigns_count, n.total_funds_collected]));
+            if (nSig !== lastNgosSig) {
+              lastNgosSig = nSig;
+              document.getElementById('home-ngos-total').textContent = ngos.length;
+              scheduleMapRender(ngos);
+              if (window.Seva3D) {
+                window.Seva3D.initGallery3DAndLightbox('#home-impact-gallery', ngos);
+              }
+              document.getElementById('home-ngos-grid').innerHTML = ngos.map((n) => `
+                <article class="card card-hover flex" style="flex-direction:column;justify-content:space-between;">
+                  <div>
+                    <div class="flex-between mb-1">
+                      <span class="badge badge-neutral">${esc(n.cause_category)}</span>
+                      ${verificationBadge(n.verification_status)}
+                    </div>
+                    <h3>${esc(n.name)}</h3>
+                    <p class="text-xs text-muted">${esc(n.city)}, ${esc(n.state)} · Reg: ${esc(n.registration_number || 'Pending')}</p>
+                    <p class="text-sm text-muted">${esc(n.tagline || n.mission.slice(0, 110))}</p>
+                  </div>
+                  <div class="flex-between mt-1" style="border-top:1px solid var(--border);padding-top:0.75rem;">
+                    <span class="text-xs text-muted">${n.active_campaigns_count} Active Campaign(s)</span>
+                    <a href="/pages/ngo-details.html?id=${n.id}" class="btn btn-sm btn-primary">Inspect Profile →</a>
+                  </div>
+                </article>
+              `).join('');
+            }
+          }
+
+          if (blogRes.status === 'fulfilled' && blogRes.value) {
+            const blogs = (blogRes.value.blogs || []).slice(0, 6);
+            const bSig = JSON.stringify([activeBlogCat, blogs.map((b) => [b.id, b.title, b.ngo_verification_status])]);
+            const grid = document.getElementById('home-stories-grid');
+            if (grid && bSig !== lastStoriesSig) {
+              lastStoriesSig = bSig;
+              if (!blogs.length) {
+                grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1;">No published stories in this category yet.</div>';
+              } else {
+                grid.innerHTML = blogs.map((b) => `
+                  <article class="card card-hover flex" style="flex-direction:column;justify-content:space-between;">
+                    <div>
+                      <div class="seva-photo-motion-wrap" style="height:175px;margin-bottom:0.8rem;">
+                        <a href="/pages/blog-details.html?id=${b.id}" style="display:block;height:100%;">
+                          <img loading="lazy" src="${esc(b.image_url)}" alt="${esc(b.title)}" class="seva-photo-motion-img" style="width:100%;height:100%;object-fit:cover;cursor:pointer;" />
+                        </a>
+                      </div>
+                      <div class="flex-between mb-1">
+                        <span class="badge badge-info">${esc(b.category)}</span>
+                        ${verificationBadge(b.ngo_verification_status)}
+                      </div>
+                      <h3 style="font-size:1.05rem;margin-bottom:0.25rem;">${esc(b.title)}</h3>
+                      <p class="text-xs text-muted mb-1">${esc(b.ngo_name)} · ${esc(b.ngo_city)}, ${esc(b.ngo_state)}</p>
+                      <p class="text-sm text-muted">${esc(b.summary)}</p>
+                    </div>
+                    <div class="flex gap-sm mt-1" style="border-top:1px solid var(--border);padding-top:0.75rem;">
+                      <a href="/pages/blog-details.html?id=${b.id}" class="btn btn-sm btn-primary" style="flex:1;">Read More →</a>
+                      <button type="button" class="btn btn-sm btn-outline home-share-blog" data-id="${b.id}" data-title="${esc(b.title)}">🔗 Share</button>
+                    </div>
+                  </article>
+                `).join('');
+                grid.querySelectorAll('.home-share-blog').forEach((btn) => {
+                  btn.addEventListener('click', async () => {
+                    const url = `${window.location.origin}/pages/blog-details.html?id=${btn.getAttribute('data-id')}`;
+                    const title = btn.getAttribute('data-title');
+                    try {
+                      if (navigator.share) { await navigator.share({ title, url }); return; }
+                      await navigator.clipboard.writeText(url);
+                      window.SevaUI.toast('Story link copied!');
+                    } catch {}
+                  });
+                });
+              }
+            }
+          }
+
+          window.SevaMotion.attachTiltCards();
+          window.SevaMotion.observeMotionElements();
+        } finally {
+          isRefreshing = false;
+        }
+      }
+
+      await refreshLiveHomeData(true);
+      window.addEventListener('sevasetu:live', () => refreshLiveHomeData(true));
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) refreshLiveHomeData(false);
+      });
+      setInterval(() => {
+        if (!document.hidden) refreshLiveHomeData(false);
+      }, 60000);
+    })();
+  </script>
+</body>
+</html>

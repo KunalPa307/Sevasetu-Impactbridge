@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Explore All NGOs — SevaSetu | ImpactBridge</title>
+  <link rel="stylesheet" href="/css/tokens.css" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/motion.css?v=16" />
+  <link rel="stylesheet" href="/css/india-map.css?v=16" />
+  <link rel="stylesheet" href="/css/3d-site.css?v=16" />
+</head>
+<body>
+  <div id="site-header-host"></div>
+  <main class="section-sm">
+    <div class="container">
+      <div class="flex-between mb-2">
+        <div>
+          <h1>Public NGO Discovery Portal</h1>
+          <p class="text-muted">Explore all registered NGOs without logging in. Compare verification badges, Darpan IDs, funds raised, and impact reports.</p>
+        </div>
+        <div class="flex gap-sm">
+          <button type="button" id="toggle-map-btn" class="btn btn-outline">🗺️ Toggle Map View</button>
+          <button type="button" id="compare-open-btn" class="btn btn-primary" disabled>Compare Selected (<span id="compare-count">0</span>)</button>
+        </div>
+      </div>
+
+      <div class="alert alert-warning text-sm">
+        <strong>Transparency Notice:</strong> Unverified NGOs are clearly labelled. A "Verified" badge indicates SevaSetu administrative document review, <strong>not</strong> government endorsement or approval.
+      </div>
+
+      <div class="alert alert-info text-sm flex-between mb-2" id="directory-stats-bar">
+        <span>Loading live platform enrollment counts...</span>
+      </div>
+
+      <!-- Search & Filter Bar -->
+      <div class="card mb-3">
+        <div class="grid grid-4">
+          <div class="form-group" style="margin:0;">
+            <label for="f-search">Search Name / Mission / City</label>
+            <input id="f-search" class="form-control" type="text" placeholder="e.g., VidyaSetu, Pune, literacy..." />
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label for="f-state">State / Union Territory (All India)</label>
+            <select id="f-state" class="form-control"></select>
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label for="f-category">Social Cause</label>
+            <select id="f-category" class="form-control">
+              <option value="All">All Causes</option>
+              <option>Education</option>
+              <option>Healthcare</option>
+              <option>Women empowerment</option>
+              <option>Child welfare</option>
+              <option>Animal welfare</option>
+              <option>Environment</option>
+              <option>Rural development</option>
+              <option>Food distribution</option>
+              <option>Disaster relief</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label for="f-status">Verification Status</label>
+            <select id="f-status" class="form-control">
+              <option value="All">All Statuses</option>
+              <option value="Verified">Verified</option>
+              <option value="Pending Review">Pending Review</option>
+              <option value="Additional Information Required">Additional Info Required</option>
+              <option value="Rejected">Rejected</option>
+              <option value="Suspended">Suspended</option>
+              <option value="Not Submitted">Not Submitted</option>
+            </select>
+          </div>
+        </div>
+        <div class="mt-2">
+          <label for="f-city" class="text-xs" style="font-weight:600;color:var(--navy);">Optional City Filter:</label>
+          <input id="f-city" class="form-control mt-1" type="text" placeholder="Filter by specific city (e.g., Pune, Chennai, Guwahati)" style="max-width:340px;" />
+        </div>
+      </div>
+
+      <div id="ngo-map-panel" class="mb-3"></div>
+      <div id="ngo-directory-grid" class="grid grid-3">
+        <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Compare Modal -->
+  <div id="compare-modal" class="modal-backdrop hidden">
+    <div class="modal-dialog" style="max-width:860px;">
+      <div class="flex-between mb-2">
+        <h3>Public NGO Comparison</h3>
+        <button type="button" id="compare-close-btn" class="btn btn-sm btn-outline">Close</button>
+      </div>
+      <div id="compare-table-host" class="table-wrap"></div>
+    </div>
+  </div>
+
+  <div id="site-footer-host"></div>
+  <script src="/js/api.js"></script><script src="/js/auth.js"></script><script src="/js/i18n.js"></script><script src="/js/ui.js"></script><script src="/js/india-states.js"></script><script src="/js/motion-engine.js"></script><script src="/js/3d-experience.js?v=16"></script><script src="/js/map.js?v=16"></script><script src="/js/voice-assistant.js"></script><script src="/js/pwa.js?v=16"></script>
+  <script>
+    (function () {
+      const { esc, formatINR, verificationBadge, toast } = window.SevaUI;
+      window.SevaStates.populateStateSelect('f-state', { includeAll: true });
+      const qs = new URLSearchParams(window.location.search);
+      if (qs.get('state')) document.getElementById('f-state').value = qs.get('state');
+      if (qs.get('category')) document.getElementById('f-category').value = qs.get('category');
+      let allNgos = [];
+      let lastMapSignature = '';
+      const selectedForCompare = new Set();
+
+      function updateCompareBtn() {
+        document.getElementById('compare-count').textContent = selectedForCompare.size;
+        document.getElementById('compare-open-btn').disabled = selectedForCompare.size < 2;
+      }
+
+      async function loadNgos() {
+        const q = document.getElementById('f-search').value.trim();
+        const category = document.getElementById('f-category').value;
+        const city = document.getElementById('f-city').value.trim();
+        const state = document.getElementById('f-state').value;
+        const status = document.getElementById('f-status').value;
+
+        const params = new URLSearchParams();
+        if (q) params.set('q', q);
+        if (category !== 'All') params.set('category', category);
+        if (city) params.set('city', city);
+        if (state && state !== 'All') params.set('state', state);
+        if (status !== 'All') params.set('status', status);
+
+        const data = await window.SevaAPI.get(`/api/ngos?${params.toString()}`);
+        allNgos = data.ngos || [];
+        const sum = data.platform_summary || {};
+        document.getElementById('directory-stats-bar').innerHTML = `
+          <span>Showing <strong>${allNgos.length}</strong> of <strong>${sum.total_enrolled_ngos || allNgos.length}</strong> Connected NGOs · <strong>${sum.verified_ngos || 0}</strong> Verified · <strong>${sum.states_covered || 0}</strong> States Covered</span>
+          <span><strong>${sum.total_volunteers || 0}</strong> Volunteers Enrolled · <strong>${sum.total_donors || 0}</strong> Donors · <strong>${sum.active_campaigns || 0}</strong> Active Campaigns</span>
+        `;
+        renderGrid();
+        const sig = allNgos.map((n) => `${n.id}:${n.verification_status}:${n.total_funds_collected}`).join('|');
+        const mapPanel = document.getElementById('ngo-map-panel');
+        if (!mapPanel.classList.contains('hidden') && sig !== lastMapSignature) {
+          lastMapSignature = sig;
+          window.SevaMap.renderNgoMap('ngo-map-panel', allNgos);
+        }
+      }
+
+      function renderGrid() {
+        const grid = document.getElementById('ngo-directory-grid');
+        if (!allNgos.length) {
+          grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1;">No NGOs matched your filters. Try clearing location or verification filters.</div>';
+          return;
+        }
+        const photoForCat = (cat) => {
+          const s = String(cat || '').toLowerCase();
+          if (s.includes('health')) return '/assets/images/cause-healthcare.jpg';
+          if (s.includes('food') || s.includes('relief') || s.includes('disaster')) return '/assets/images/cause-relief.jpg';
+          if (s.includes('env') || s.includes('rural')) return '/assets/images/cause-environment.jpg';
+          if (s.includes('women')) return '/assets/images/cause-women.jpg';
+          if (s.includes('edu') || s.includes('child')) return '/assets/images/cause-education.jpg';
+          return '/assets/images/hero-impact.jpg';
+        };
+        grid.innerHTML = allNgos.map((n) => `
+          <article class="card card-hover flex" style="flex-direction:column;justify-content:space-between;">
+            <div>
+              <img class="media-cover seva-photo-motion-img" style="height:150px;" src="${esc(n.logo_url || photoForCat(n.cause_category))}" alt="${esc(n.name)}" />
+              <div class="flex-between mb-1">
+                <span class="badge badge-neutral">${esc(n.cause_category)}</span>
+                ${verificationBadge(n.verification_status)}
+              </div>
+              <h3 style="margin-bottom:0.25rem;">${esc(n.name)}</h3>
+              <p class="text-xs text-muted">${esc(n.city)}, ${esc(n.state)} · Founded ${esc(n.founded_year || '—')}</p>
+              <p class="text-sm text-muted">${esc(n.tagline || n.mission.slice(0, 125))}</p>
+              <div class="text-xs" style="background:var(--bg);padding:0.65rem;border-radius:8px;margin-bottom:0.85rem;">
+                <div><strong>Reg No:</strong> ${esc(n.registration_number || 'Not provided')}</div>
+                <div><strong>Darpan ID:</strong> ${esc(n.darpan_id || 'Not linked')}</div>
+                <div><strong>Collected / Spent:</strong> ${formatINR(n.total_funds_collected)} / ${formatINR(n.total_reported_spent)}</div>
+              </div>
+            </div>
+            <div class="flex-between" style="border-top:1px solid var(--border);padding-top:0.75rem;">
+              <label class="text-xs" style="display:flex;align-items:center;gap:0.35rem;cursor:pointer;">
+                <input type="checkbox" class="compare-chk" data-id="${n.id}" ${selectedForCompare.has(n.id) ? 'checked' : ''} />
+                Compare
+              </label>
+              <a href="/pages/ngo-details.html?id=${n.id}" class="btn btn-sm btn-primary">View Profile →</a>
+            </div>
+          </article>
+        `).join('');
+
+        grid.querySelectorAll('.compare-chk').forEach((chk) => {
+          chk.addEventListener('change', (e) => {
+            const id = Number(e.target.getAttribute('data-id'));
+            if (e.target.checked) {
+              if (selectedForCompare.size >= 3) {
+                e.target.checked = false;
+                toast('You can compare up to 3 NGOs at a time.', 'warning');
+                return;
+              }
+              selectedForCompare.add(id);
+            } else {
+              selectedForCompare.delete(id);
+            }
+            toast(selectedForCompare.size ? `Selected ${selectedForCompare.size} NGO(s) for comparison.` : 'Removed from comparison.');
+            updateCompareBtn();
+          });
+        });
+        window.SevaMotion?.attachTiltCards();
+      }
+
+      document.getElementById('toggle-map-btn').addEventListener('click', () => {
+        const panel = document.getElementById('ngo-map-panel');
+        panel.classList.toggle('hidden');
+        if (!panel.classList.contains('hidden')) {
+          window.SevaMap.renderNgoMap('ngo-map-panel', allNgos);
+        }
+      });
+
+      document.getElementById('compare-open-btn').addEventListener('click', () => {
+        const chosen = allNgos.filter((n) => selectedForCompare.has(n.id));
+        document.getElementById('compare-table-host').innerHTML = `
+          <table>
+            <thead><tr><th>Metric</th>${chosen.map((n) => `<th>${esc(n.name)}</th>`).join('')}</tr></thead>
+            <tbody>
+              <tr><td><strong>Verification</strong></td>${chosen.map((n) => `<td>${verificationBadge(n.verification_status)}</td>`).join('')}</tr>
+              <tr><td><strong>Cause & City</strong></td>${chosen.map((n) => `<td>${esc(n.cause_category)} · ${esc(n.city)}</td>`).join('')}</tr>
+              <tr><td><strong>Registration / Darpan</strong></td>${chosen.map((n) => `<td>${esc(n.registration_number || '—')}<br/><span class="text-xs text-muted">${esc(n.darpan_id || '—')}</span></td>`).join('')}</tr>
+              <tr><td><strong>80G / 12A Status</strong></td>${chosen.map((n) => `<td>${esc(n.pan_80g_status)}</td>`).join('')}</tr>
+              <tr><td><strong>Funds Collected</strong></td>${chosen.map((n) => `<td>${formatINR(n.total_funds_collected)}</td>`).join('')}</tr>
+              <tr><td><strong>Reported Spent</strong></td>${chosen.map((n) => `<td>${formatINR(n.total_reported_spent)}</td>`).join('')}</tr>
+              <tr><td><strong>Approved Activities</strong></td>${chosen.map((n) => `<td>${n.approved_activities_count}</td>`).join('')}</tr>
+              <tr><td><strong>Impact Reports</strong></td>${chosen.map((n) => `<td>${n.impact_reports_count}</td>`).join('')}</tr>
+            </tbody>
+          </table>
+        `;
+        document.getElementById('compare-modal').classList.remove('hidden');
+      });
+
+      document.getElementById('compare-close-btn').addEventListener('click', () => {
+        document.getElementById('compare-modal').classList.add('hidden');
+      });
+
+      ['f-search', 'f-city'].forEach((id) => document.getElementById(id).addEventListener('input', loadNgos));
+      ['f-category', 'f-status', 'f-state'].forEach((id) => document.getElementById(id).addEventListener('change', loadNgos));
+
+      loadNgos();
+      window.addEventListener('pageshow', loadNgos);
+      window.addEventListener('sevasetu:live', loadNgos);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) loadNgos(); });
+      setInterval(() => { if (!document.hidden) loadNgos(); }, 10000);
+    })();
+  </script>
+</body>
+</html>

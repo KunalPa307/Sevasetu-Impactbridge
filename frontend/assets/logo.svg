@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <defs>
+    <linearGradient id="sevaLeafL" x1="12" y1="54" x2="58" y2="106" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34A853"/>
+      <stop offset="55%" stop-color="#1E9E55"/>
+      <stop offset="100%" stop-color="#126E3A"/>
+    </linearGradient>
+    <linearGradient id="sevaLeafR" x1="108" y1="54" x2="62" y2="106" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34A853"/>
+      <stop offset="55%" stop-color="#1E9E55"/>
+      <stop offset="100%" stop-color="#126E3A"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Crisp Circular Medallion Disc -->
+  <circle cx="60" cy="60" r="57" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
+
+  <!-- Upper Navy Halo Arc -->
+  <path d="M21 57 A40 40 0 0 1 99 57" stroke="#0F294A" stroke-width="3.4" stroke-linecap="round"/>
+
+  <!-- Geographic Mainland India Silhouette -->
+  <path
+    transform="translate(1 -1)"
+    fill="#0F294A"
+    d="M45.9 15.0 L48.8 15.8 L50.9 17.4 L54.5 17.4 L55.7 18.6 L54.3 21.0 L54.0 23.1 L54.5 25.6 L56.7 27.2 L55.7 29.1 L57.8 30.7 L60.3 32.1 L63.1 32.9 L66.0 33.7 L68.2 33.7 L69.3 31.6 L71.1 33.7 L74.4 33.4 L74.6 31.3 L77.3 30.1 L79.4 29.1 L81.6 29.1 L82.7 31.3 L80.6 32.9 L79.1 35.3 L78.0 38.1 L76.5 40.5 L75.1 40.7 L74.4 39.7 L73.2 38.6 L75.1 36.6 L71.9 36.1 L69.8 34.5 L68.9 35.3 L68.9 37.8 L70.1 40.5 L69.1 41.8 L66.5 42.9 L65.5 45.9 L62.9 47.0 L61.2 49.1 L59.3 51.1 L57.1 52.7 L55.7 55.1 L56.4 58.4 L55.7 61.6 L54.3 64.1 L52.5 66.2 L50.7 65.9 L49.7 62.9 L48.5 60.2 L47.5 57.3 L46.3 54.5 L45.4 51.6 L44.6 48.3 L44.2 44.8 L43.5 42.1 L41.8 44.3 L39.6 42.6 L40.6 40.7 L37.7 39.9 L38.0 37.8 L41.3 37.4 L39.9 35.0 L39.9 32.6 L42.3 31.3 L44.5 29.6 L45.9 27.2 L47.1 24.4 L47.5 23.1 L45.6 21.2 L46.1 18.3 L44.2 16.3 Z"
+  />
+
+  <!-- Cupped Helping Hands Cradling India -->
+  <path
+    fill="#0F294A"
+    d="M32 54 C32 54 37 59 42 66 C47 73 53 77 58 83 C58 87 56 91 54 93 C44 89 35 80 31 69 C28 62 29 56 32 54 Z"
+  />
+  <path
+    fill="#0F294A"
+    d="M40 60 C43 65 48 70 55 76 C54 78 52 79 49 77 C43 72 39 67 37 61 Z"
+  />
+  <path
+    fill="#0F294A"
+    d="M88 54 C88 54 83 59 78 66 C73 73 67 77 62 83 C62 87 64 91 66 93 C76 89 85 80 89 69 C92 62 91 56 88 54 Z"
+  />
+  <path
+    fill="#0F294A"
+    d="M80 60 C77 65 72 70 65 76 C66 78 68 79 71 77 C77 72 81 67 83 61 Z"
+  />
+
+  <!-- Left Sweeping Green Leaf + Bottom Wing -->
+  <path
+    fill="url(#sevaLeafL)"
+    d="M15 53 C21 67 29 77 41 85 C47 89 51 94 55 98 C39 94 24 81 18 65 C16 60 15 56 15 53 Z"
+  />
+  <path
+    fill="#1E9E55"
+    d="M17 53 C24 61 31 69 36 77 C29 72 22 64 17 53 Z"
+  />
+
+  <!-- Right Sweeping Green Leaf + Bottom Wing -->
+  <path
+    fill="url(#sevaLeafR)"
+    d="M105 53 C99 67 91 77 79 85 C73 89 69 94 65 98 C81 94 96 81 102 65 C104 60 105 56 105 53 Z"
+  />
+  <path
+    fill="#1E9E55"
+    d="M103 53 C96 61 89 69 84 77 C91 72 98 64 103 53 Z"
+  />
+
+  <!-- Unified Bottom Emerald Cradle Arc -->
+  <path
+    d="M21 71 C29 90 44 100 60 100 C76 100 91 90 99 71"
+    stroke="#1E9E55"
+    stroke-width="3.4"
+    stroke-linecap="round"
+  />
+</svg>

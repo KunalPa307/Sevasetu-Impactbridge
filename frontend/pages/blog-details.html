@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Story Details — Stories of Change | SevaSetu</title>
+  <link rel="stylesheet" href="/css/tokens.css" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/3d-site.css" />
+</head>
+<body>
+  <div id="site-header-host"></div>
+
+  <main class="section-sm">
+    <div class="container" style="max-width:900px;">
+      <div class="flex-between mb-2">
+        <a href="/pages/stories.html" class="btn btn-sm btn-outline">← All Stories of Change</a>
+        <a href="/index.html#stories-of-change" class="btn btn-sm btn-outline">Home Section</a>
+      </div>
+
+      <article id="story-reader-card" class="card mb-3">
+        <div class="skeleton" style="height:320px;"></div>
+      </article>
+
+      <section id="related-stories-section" class="hidden">
+        <h3 class="mb-2">More Verified Stories of Change</h3>
+        <div id="related-stories-grid" class="grid grid-3"></div>
+      </section>
+    </div>
+  </main>
+
+  <div id="site-footer-host"></div>
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/i18n.js"></script>
+  <script src="/js/ui.js"></script>
+  <script src="/js/voice-assistant.js"></script>
+  <script src="/js/pwa.js"></script>
+  <script>
+    (async function () {
+      const { esc, formatDate, verificationBadge, toast } = window.SevaUI;
+      const id = new URLSearchParams(window.location.search).get('id');
+      const host = document.getElementById('story-reader-card');
+
+      if (!id) {
+        host.innerHTML = '<div class="empty-state">Missing story ID. <a href="/pages/stories.html">Browse all stories →</a></div>';
+        return;
+      }
+
+      try {
+        const data = await window.SevaAPI.get(`/api/blogs/${encodeURIComponent(id)}`);
+        const b = data.blog;
+        document.title = `${b.title} — Stories of Change | SevaSetu`;
+
+        let gallery = [];
+        try { gallery = JSON.parse(b.gallery_images || '[]'); } catch {}
+        const photos = Array.from(new Set([b.image_url, ...(Array.isArray(gallery) ? gallery : [])].filter(Boolean)));
+
+        const shareUrl = window.location.href;
+        const waHref = `https://wa.me/?text=${encodeURIComponent(`${b.title} — Read this Verified NGO story on SevaSetu: ${shareUrl}`)}`;
+
+        host.innerHTML = `
+          <div class="seva-photo-motion-wrap" style="max-height:390px;margin-bottom:1.15rem;">
+            <img src="${esc(photos[0])}" alt="${esc(b.title)}" class="seva-photo-motion-img" style="width:100%;max-height:390px;object-fit:cover;cursor:default;" />
+          </div>
+
+          <div class="flex-between mb-1" style="flex-wrap:wrap;gap:0.5rem;">
+            <span class="badge badge-info">${esc(b.category)}</span>
+            <span class="text-xs text-muted">Published ${formatDate(b.created_at)}</span>
+          </div>
+
+          <h1 style="margin:0 0 0.75rem;line-height:1.25;">${esc(b.title)}</h1>
+
+          <div class="alert flex-between mb-2" style="background:var(--bg);border:1px solid var(--border);flex-wrap:wrap;gap:0.75rem;">
+            <div>
+              <div class="flex gap-sm" style="align-items:center;flex-wrap:wrap;">
+                <strong>${esc(b.ngo_name)}</strong>
+                ${verificationBadge(b.ngo_verification_status)}
+              </div>
+              <div class="text-xs text-muted">${esc(b.ngo_city)}, ${esc(b.ngo_state)} · ${esc(b.ngo_cause_category)} · Author: ${esc(b.author_name)}</div>
+            </div>
+            <a href="/pages/ngo-details.html?id=${b.ngo_id}" class="btn btn-sm btn-primary">Inspect NGO Profile →</a>
+          </div>
+
+          <p style="font-weight:600;font-size:1.05rem;color:var(--navy);margin-bottom:1rem;">${esc(b.summary)}</p>
+
+          <div style="white-space:pre-line;line-height:1.8;color:var(--text);font-size:1rem;margin-bottom:1.5rem;">${esc(b.content)}</div>
+
+          ${photos.length > 1 ? `
+            <div class="mb-3">
+              <h4 class="mb-1">NGO Field Work Photos</h4>
+              <div class="grid grid-3">
+                ${photos.map((src) => `
+                  <img src="${esc(src)}" alt="NGO Field Photo" style="width:100%;height:150px;object-fit:cover;border-radius:8px;border:1px solid var(--border);" />
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+
+          <div class="flex-between" style="border-top:1px solid var(--border);padding-top:1rem;flex-wrap:wrap;gap:0.75rem;">
+            <div class="flex gap-sm" style="flex-wrap:wrap;">
+              <button type="button" id="story-share-native" class="btn btn-sm btn-primary">🔗 Share Story</button>
+              <button type="button" id="story-copy-link" class="btn btn-sm btn-outline">📋 Copy Link</button>
+              <a href="${waHref}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-emerald">💬 WhatsApp</a>
+            </div>
+            <a href="/pages/donate.html" class="btn btn-sm btn-gold">Support Verified NGOs (Sim. UPI) →</a>
+          </div>
+        `;
+
+        document.getElementById('story-copy-link').addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(shareUrl);
+            toast('Story link copied!');
+          } catch {
+            toast('Copy the URL from your browser address bar.');
+          }
+        });
+
+        document.getElementById('story-share-native').addEventListener('click', async () => {
+          if (navigator.share) {
+            try {
+              await navigator.share({ title: b.title, text: b.summary, url: shareUrl });
+              return;
+            } catch {}
+          }
+          try {
+            await navigator.clipboard.writeText(shareUrl);
+            toast('Story link copied for sharing!');
+          } catch {}
+        });
+
+        const related = data.related || [];
+        if (related.length) {
+          document.getElementById('related-stories-section').classList.remove('hidden');
+          document.getElementById('related-stories-grid').innerHTML = related.map((r) => `
+            <article class="card card-hover flex" style="flex-direction:column;justify-content:space-between;">
+              <div>
+                <img src="${esc(r.image_url)}" alt="${esc(r.title)}" class="media-cover" style="height:130px;" />
+                <div class="flex-between mb-1">
+                  <span class="badge badge-info">${esc(r.category)}</span>
+                  ${verificationBadge(r.ngo_verification_status)}
+                </div>
+                <h4 style="margin-bottom:0.25rem;">${esc(r.title)}</h4>
+                <p class="text-xs text-muted">${esc(r.ngo_name)}</p>
+              </div>
+              <a href="/pages/blog-details.html?id=${r.id}" class="btn btn-sm btn-primary mt-1">Read More →</a>
+            </article>
+          `).join('');
+        }
+      } catch (err) {
+        host.innerHTML = `<div class="alert alert-danger">${esc(err.message)}</div>`;
+      }
+    })();
+  </script>
+</body>
+</html>

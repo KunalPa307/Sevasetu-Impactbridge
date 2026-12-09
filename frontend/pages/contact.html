@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Contact Us — SevaSetu | ImpactBridge</title>
+  <link rel="stylesheet" href="/css/tokens.css" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+</head>
+<body>
+  <div id="site-header-host"></div>
+  <main class="section">
+    <div class="container" style="max-width:860px;">
+      <div class="grid grid-2">
+        <div class="card">
+          <h1>Contact SevaSetu</h1>
+          <p class="text-sm text-muted">Questions about NGO verification, data protection, or platform partnerships? Write to our governance desk.</p>
+          <form id="contact-form">
+            <div class="form-group"><label>Your Name *</label><input class="form-control" required /></div>
+            <div class="form-group"><label>Email *</label><input class="form-control" type="email" required /></div>
+            <div class="form-group"><label>Topic</label><select class="form-control"><option>NGO Verification Query</option><option>Donor Transparency Question</option><option>Accessibility / Language Support</option><option>Security & Privacy</option></select></div>
+            <div class="form-group"><label>Message *</label><textarea id="cnt-msg" class="form-control" rows="4" required></textarea></div>
+            <button type="submit" class="btn btn-primary">Send Message</button>
+          </form>
+        </div>
+        <div class="card" style="background:var(--surface-alt);">
+          <h3>Platform Governance Desk</h3>
+          <p class="text-sm"><strong>Email:</strong> governance@sevasetu-impactbridge.org</p>
+          <p class="text-sm"><strong>Compliance Hours:</strong> Mon–Sat, 9:30 AM – 6:30 PM IST</p>
+          <p class="text-sm"><strong>Grievance Escalation:</strong> <a href="/pages/complaints.html" style="text-decoration:underline;">Complaints Portal</a></p>
+          <div class="alert alert-danger text-xs mb-0">
+            For urgent safety or medical emergencies, do not use this contact form—dial <strong>112</strong> or <strong>108</strong> immediately.
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+  <div id="site-footer-host"></div>
+  <script src="/js/api.js"></script><script src="/js/auth.js"></script><script src="/js/i18n.js"></script><script src="/js/ui.js"></script><script src="/js/voice-assistant.js"></script><script src="/js/pwa.js"></script>
+  <script>
+    document.getElementById('contact-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      window.SevaUI.toast('Message received by SevaSetu governance desk.');
+      e.target.reset();
+    });
+  </script>
+</body>
+</html>

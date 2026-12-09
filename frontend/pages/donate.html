@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UPI Donation (Simulated Test Gateway) — SevaSetu | ImpactBridge</title>
+  <link rel="stylesheet" href="/css/tokens.css" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+</head>
+<body>
+  <div id="site-header-host"></div>
+  <main class="section-sm">
+    <div class="container">
+      <div id="gateway-mode-banner" class="alert alert-warning mb-3">
+        <strong>PAYMENT GATEWAY STATUS:</strong> Running in <strong>Simulated Test Mode</strong> (no live merchant keys in <code>.env</code>). Never enter real UPI PINs or card numbers. Set <code>RAZORPAY_KEY_ID</code> &amp; <code>RAZORPAY_KEY_SECRET</code> in <code>.env</code> to accept real live UPI/Card payments via Razorpay.
+      </div>
+
+      <div class="grid grid-2" style="align-items:start;">
+        <div class="card">
+          <h2>Make a Transparent Contribution</h2>
+          <form id="donate-form">
+            <div class="form-group">
+              <label for="don-campaign">Select Campaign *</label>
+              <select id="don-campaign" class="form-control" required></select>
+            </div>
+            <div class="form-group">
+              <label>Contribution Amount (₹ INR) *</label>
+              <div class="flex gap-sm mb-1" style="flex-wrap:wrap;">
+                <button type="button" class="btn btn-sm btn-outline amt-preset" data-amt="500">₹500</button>
+                <button type="button" class="btn btn-sm btn-outline amt-preset" data-amt="1000">₹1,000</button>
+                <button type="button" class="btn btn-sm btn-outline amt-preset" data-amt="2500">₹2,500</button>
+                <button type="button" class="btn btn-sm btn-outline amt-preset" data-amt="5000">₹5,000</button>
+              </div>
+              <input id="don-amount" class="form-control" type="number" min="10" max="10000000" value="1000" required />
+            </div>
+            <div class="grid grid-2">
+              <div class="form-group">
+                <label for="don-name">Donor Name *</label>
+                <input id="don-name" class="form-control" type="text" required placeholder="Full Name" />
+              </div>
+              <div class="form-group">
+                <label for="don-email">Email (for receipt)</label>
+                <input id="don-email" class="form-control" type="email" placeholder="you@example.com" />
+              </div>
+            </div>
+            <div class="grid grid-2">
+              <div class="form-group">
+                <label for="don-method">Payment Method</label>
+                <select id="don-method" class="form-control">
+                  <option value="UPI">UPI ID / App Intent (Simulated)</option>
+                  <option value="UPI_QR">UPI QR Code Scan (Simulated)</option>
+                  <option value="Simulated_Card">Test Card (Simulated)</option>
+                  <option value="Simulated_NetBanking">Test NetBanking (Simulated)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="don-vpa">Your UPI ID (Masked on storage)</label>
+                <input id="don-vpa" class="form-control" type="text" value="supporter@okicici" placeholder="name@bank" />
+                <span class="form-hint">Never enter a UPI PIN here.</span>
+              </div>
+            </div>
+            <div class="grid grid-2">
+              <div class="form-group">
+                <label for="don-sim-outcome">Test Gateway Outcome</label>
+                <select id="don-sim-outcome" class="form-control">
+                  <option value="Successful">Simulate Successful Payment</option>
+                  <option value="Pending">Simulate Pending Confirmation</option>
+                  <option value="Failed">Simulate Failed Transaction</option>
+                </select>
+              </div>
+              <div class="form-group" style="justify-content:flex-end;">
+                <label style="display:flex;align-items:center;gap:0.45rem;font-weight:500;">
+                  <input type="checkbox" id="don-anon" /> Hide my name on public feed
+                </label>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-emerald btn-lg" style="width:100%;">Complete Simulated Contribution →</button>
+          </form>
+        </div>
+
+        <div class="flex" style="flex-direction:column;gap:1.25rem;">
+          <!-- Live Real Scannable UPI & Mobile QR Card -->
+          <div class="card" id="upi-qr-card">
+            <div class="flex-between mb-1">
+              <h3 style="margin:0;">Scannable QR Code (ISO Standard)</h3>
+              <span class="badge badge-verified">Real Scannable QR</span>
+            </div>
+            <div class="flex gap-sm mb-2" style="flex-wrap:wrap;">
+              <button type="button" id="qr-mode-web" class="btn btn-sm btn-primary">📱 Phone Scan (NGO + Payment Details)</button>
+              <button type="button" id="qr-mode-upi" class="btn btn-sm btn-outline">💳 Direct UPI App QR</button>
+            </div>
+            <div class="flex gap-md" style="align-items:center;flex-wrap:wrap;">
+              <div id="qr-svg-host"></div>
+              <div style="flex:1;min-width:200px;">
+                <div class="text-xs text-muted">BENEFICIARY NGO & UPI HANDLE</div>
+                <div class="mono mb-1" style="font-weight:700;color:var(--navy);" id="qr-upi-id">—</div>
+                <div class="text-xs text-muted" id="qr-ngo-meta">—</div>
+                <div class="text-xs text-muted mt-1">AMOUNT</div>
+                <div style="font-size:1.4rem;font-weight:800;color:var(--emerald-dark);" id="qr-amount-label">₹1,000</div>
+                <p class="text-xs text-muted mt-1 mb-1" id="qr-mode-desc">Scan with your phone camera (on the same Wi-Fi) to inspect full NGO verification, Darpan ID, 80G status & complete UPI payment.</p>
+                <div class="text-xs mono mb-1" style="color:var(--navy);word-break:break-all;" id="qr-lan-url"></div>
+                <div class="flex gap-sm" style="flex-wrap:wrap;">
+                  <a id="upi-deep-link" href="#" class="btn btn-sm btn-outline">Open UPI App ↗</a>
+                  <button type="button" id="qr-scan-confirm-btn" class="btn btn-sm btn-emerald">I Scanned & Paid → Confirm</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Receipt Card -->
+          <div class="card hidden" id="receipt-card">
+            <div class="flex-between mb-1">
+              <h3 style="margin:0;">Donation Confirmation & Receipt</h3>
+              <span class="badge badge-verified" id="rcpt-status-badge">Successful</span>
+            </div>
+            <div class="flex gap-md" style="align-items:center;flex-wrap:wrap;">
+              <div id="receipt-body" class="text-sm" style="flex:1;min-width:220px;"></div>
+              <div style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:0.6rem;">
+                <div id="receipt-qr-host"></div>
+                <div class="text-xs text-muted">Scan to Track Journey</div>
+                <div id="receipt-stamp-host" aria-label="Official Receipt Stamp"></div>
+              </div>
+            </div>
+            <div class="flex gap-sm mt-2" style="flex-wrap:wrap;">
+              <a id="download-pdf-receipt-btn" href="#" target="_blank" class="btn btn-sm btn-emerald">📄 Download Signed PDF Receipt</a>
+              <button type="button" id="print-receipt-btn" class="btn btn-sm btn-outline">🖨️ Print Page</button>
+              <a id="track-journey-link" href="/pages/impact-tracker.html" class="btn btn-sm btn-primary">Track Donation Journey →</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+  <div id="site-footer-host"></div>
+  <script src="/js/api.js"></script><script src="/js/auth.js"></script><script src="/js/i18n.js"></script><script src="/js/ui.js"></script><script src="/js/qr.js"></script><script src="/js/voice-assistant.js"></script><script src="/js/pwa.js"></script>
+  <script>
+    (async function () {
+      const { esc, formatINR, toast } = window.SevaUI;
+      let campaigns = [];
+      const user = window.SevaAPI.getStoredUser();
+      if (user) {
+        document.getElementById('don-name').value = user.name || '';
+        document.getElementById('don-email').value = user.email || '';
+      }
+
+      const preselectId = new URLSearchParams(window.location.search).get('campaign');
+      const preAmt = new URLSearchParams(window.location.search).get('amount');
+      const campSelect = document.getElementById('don-campaign');
+      let qrMode = 'web';
+      let scanOrigin = window.location.origin;
+      let gatewayConfig = { payment_mode: 'simulated', razorpay_enabled: false, key_id: null };
+
+      try {
+        gatewayConfig = await window.SevaAPI.get('/api/donations/gateway-config');
+        const banner = document.getElementById('gateway-mode-banner');
+        if (gatewayConfig.razorpay_enabled && banner) {
+          banner.className = 'alert alert-success mb-3';
+          banner.innerHTML = '<strong>LIVE RAZORPAY GATEWAY ACTIVE:</strong> Real UPI, Card &amp; NetBanking settlements are processed securely via Razorpay Checkout with server-side HMAC-SHA256 verification.';
+          const submitBtn = document.querySelector('#donate-form button[type="submit"]');
+          if (submitBtn) submitBtn.textContent = 'Pay Now via Razorpay (Live UPI / Card) →';
+        }
+      } catch {}
+
+      function loadRazorpaySdk() {
+        return new Promise((resolve, reject) => {
+          if (window.Razorpay) return resolve(window.Razorpay);
+          const s = document.createElement('script');
+          s.src = 'https://checkout.razorpay.com/v1/checkout.js';
+          s.onload = () => resolve(window.Razorpay);
+          s.onerror = () => reject(new Error('Failed to load Razorpay Checkout SDK.'));
+          document.head.appendChild(s);
+        });
+      }
+
+      function buildOfficialStampSvg(receipt) {
+        const sealLabel = receipt.is_simulated ? 'TEST MODE STAMP' : 'OFFICIAL VERIFIED';
+        const shortNgo = esc(String(receipt.ngo_name || 'SEVASETU').slice(0, 18).toUpperCase());
+        const rcptNo = esc(receipt.receipt_number || '');
+        return `
+          <svg width="128" height="128" viewBox="0 0 128 128" style="transform:rotate(-10deg);opacity:0.92;" role="img" aria-label="Official NGO Receipt Seal">
+            <circle cx="64" cy="64" r="58" fill="rgba(20,33,61,0.04)" stroke="#1E3A8A" stroke-width="3.2" />
+            <circle cx="64" cy="64" r="49" fill="none" stroke="#1E3A8A" stroke-width="1.3" stroke-dasharray="4 2.5" />
+            <circle cx="64" cy="64" r="34" fill="none" stroke="#047857" stroke-width="1.4" />
+            <text x="64" y="29" text-anchor="middle" font-size="8.2" font-weight="800" fill="#1E3A8A">SEVASETU • INDIA</text>
+            <text x="64" y="59" text-anchor="middle" font-size="8.8" font-weight="800" fill="#047857">${sealLabel}</text>
+            <text x="64" y="72" text-anchor="middle" font-size="7.2" font-weight="700" fill="#1E3A8A">${rcptNo}</text>
+            <text x="64" y="102" text-anchor="middle" font-size="6.8" font-weight="800" fill="#1E3A8A">${shortNgo}</text>
+          </svg>
+        `;
+      }
+
+      async function renderDonationReceipt(d) {
+        const rcptRes = await window.SevaAPI.get(`/api/donations/${d.id}/receipt`);
+        const r = rcptRes.receipt;
+        const card = document.getElementById('receipt-card');
+        card.classList.remove('hidden');
+        document.getElementById('rcpt-status-badge').textContent = r.is_simulated ? `${r.payment_status} (Simulated)` : `${r.payment_status} (Verified Live)`;
+        document.getElementById('receipt-body').innerHTML = `
+          <div style="background:var(--bg);padding:0.9rem;border-radius:8px;border:1px solid var(--border);">
+            <div><strong>Receipt No:</strong> <span class="mono">${esc(r.receipt_number)}</span></div>
+            <div><strong>Reference ID:</strong> <span class="mono">${esc(r.reference_id)}</span></div>
+            <div><strong>NGO:</strong> ${esc(r.ngo_name)} (${esc(r.ngo_registration_number || '—')})</div>
+            <div><strong>Campaign:</strong> ${esc(r.campaign_title)}</div>
+            <div><strong>Amount:</strong> ${formatINR(r.amount_inr)} via ${esc(r.payment_method)}</div>
+            <div><strong>80G Note:</strong> ${esc(r.ngo_80g_status)}</div>
+            <div><strong>Digital Signature (${esc(r.digital_signature?.algorithm || 'HMAC-SHA256')}):</strong> <span class="mono text-xs">${esc(r.digital_signature?.short_fingerprint || 'VERIFIED')}</span></div>
+            <div class="text-xs text-muted mt-1">${esc(r.disclaimer)}</div>
+          </div>
+        `;
+        document.getElementById('receipt-stamp-host').innerHTML = buildOfficialStampSvg(r);
+        document.getElementById('download-pdf-receipt-btn').href = `/api/donations/${d.id}/receipt.pdf`;
+        const trackerAbsUrl = `${scanOrigin}/pages/impact-tracker.html?ref=${encodeURIComponent(r.reference_id)}`;
+        document.getElementById('track-journey-link').href = `/pages/impact-tracker.html?ref=${encodeURIComponent(r.reference_id)}`;
+        window.SevaQR.renderScannableQr('receipt-qr-host', trackerAbsUrl, 124);
+        toast(`Recorded ${r.reference_id} (${r.payment_status})`);
+      }
+
+      try {
+        const net = await window.SevaAPI.get('/api/network-info');
+        if (net.scan_origin) scanOrigin = net.scan_origin;
+      } catch {}
+
+      if (preAmt && Number(preAmt) > 0) {
+        document.getElementById('don-amount').value = Number(preAmt);
+      }
+
+      function refreshQr() {
+        const c = campaigns.find((item) => String(item.id) === campSelect.value) || campaigns[0];
+        if (!c) return;
+        const amt = Number(document.getElementById('don-amount').value || 0);
+        const upiId = c.ngo_upi_id || 'sevasetu.demo@upi';
+        document.getElementById('qr-upi-id').textContent = `${c.ngo_name} (${upiId})`;
+        document.getElementById('qr-ngo-meta').textContent = `${c.ngo_verification_status} · Reg: ${c.registration_number || 'See profile'} · ${c.ngo_city}, ${c.ngo_state}`;
+        document.getElementById('qr-amount-label').textContent = formatINR(amt);
+
+        const upiUri = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(c.ngo_name)}&am=${amt}&cu=INR&tn=${encodeURIComponent(c.title.slice(0, 40))}`;
+        const webUri = `${scanOrigin}/pages/qr-pay.html?campaign=${c.id}&amount=${amt}`;
+        document.getElementById('upi-deep-link').href = upiUri;
+
+        const payload = qrMode === 'web' ? webUri : upiUri;
+        document.getElementById('qr-lan-url').textContent = qrMode === 'web' ? `Mobile URL: ${webUri}` : `UPI URI: ${upiId}`;
+        document.getElementById('qr-mode-desc').textContent = qrMode === 'web'
+          ? 'Scan with your phone camera (on same Wi-Fi) to view complete NGO profile, Darpan ID, 80G status & payment options.'
+          : 'Scan directly with GPay, PhonePe, Paytm, or BHIM to pre-fill NGO UPI details, then click Confirm below.';
+
+        window.SevaQR.renderScannableQr('qr-svg-host', payload, 185);
+      }
+
+      document.getElementById('qr-mode-upi').addEventListener('click', () => {
+        qrMode = 'upi';
+        document.getElementById('qr-mode-upi').className = 'btn btn-sm btn-primary';
+        document.getElementById('qr-mode-web').className = 'btn btn-sm btn-outline';
+        refreshQr();
+      });
+
+      document.getElementById('qr-mode-web').addEventListener('click', () => {
+        qrMode = 'web';
+        document.getElementById('qr-mode-web').className = 'btn btn-sm btn-primary';
+        document.getElementById('qr-mode-upi').className = 'btn btn-sm btn-outline';
+        refreshQr();
+      });
+
+      document.getElementById('qr-scan-confirm-btn').addEventListener('click', () => {
+        document.getElementById('don-method').value = 'UPI_QR';
+        document.getElementById('donate-form').requestSubmit();
+      });
+
+      const res = await window.SevaAPI.get('/api/campaigns?status=Active');
+      campaigns = res.campaigns || [];
+      campSelect.innerHTML = campaigns.map((c) => `<option value="${c.id}">${esc(c.title)} (${esc(c.ngo_name)})</option>`).join('');
+      if (preselectId && campaigns.some((c) => String(c.id) === preselectId)) {
+        campSelect.value = preselectId;
+      }
+      refreshQr();
+
+      campSelect.addEventListener('change', refreshQr);
+      document.getElementById('don-amount').addEventListener('input', refreshQr);
+      document.querySelectorAll('.amt-preset').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.getElementById('don-amount').value = btn.getAttribute('data-amt');
+          refreshQr();
+        });
+      });
+
+      document.getElementById('donate-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const campaignId = Number(campSelect.value);
+        const amount = Number(document.getElementById('don-amount').value);
+        const donorName = document.getElementById('don-name').value;
+        const donorEmail = document.getElementById('don-email').value;
+        const anonymous = document.getElementById('don-anon').checked;
+
+        try {
+          if (gatewayConfig.razorpay_enabled) {
+            const RazorpayCtor = await loadRazorpaySdk();
+            const orderData = await window.SevaAPI.post('/api/donations/create-order', { campaign_id: campaignId, amount });
+            const rzp = new RazorpayCtor({
+              key: orderData.key_id,
+              amount: orderData.order.amount,
+              currency: 'INR',
+              name: orderData.ngo_name,
+              description: orderData.campaign_title,
+              order_id: orderData.order.id,
+              prefill: { name: donorName, email: donorEmail },
+              handler: async (response) => {
+                try {
+                  const verified = await window.SevaAPI.post('/api/donations/verify-razorpay', {
+                    ...response,
+                    campaign_id: campaignId,
+                    amount,
+                    donor_name: donorName,
+                    donor_email: donorEmail,
+                    anonymous
+                  });
+                  await renderDonationReceipt(verified.donation);
+                } catch (err) { toast(err.message, 'error'); }
+              }
+            });
+            rzp.open();
+            return;
+          }
+
+          const out = await window.SevaAPI.post('/api/donations', {
+            campaign_id: campaignId,
+            amount,
+            donor_name: donorName,
+            donor_email: donorEmail,
+            payment_method: document.getElementById('don-method').value,
+            upi_vpa: document.getElementById('don-vpa').value,
+            simulate_status: document.getElementById('don-sim-outcome').value,
+            anonymous
+          });
+          await renderDonationReceipt(out.donation);
+        } catch (err) {
+          toast(err.message, 'error');
+        }
+      });
+
+      document.getElementById('print-receipt-btn').addEventListener('click', () => window.print());
+    })();
+  </script>
+</body>
+</html>

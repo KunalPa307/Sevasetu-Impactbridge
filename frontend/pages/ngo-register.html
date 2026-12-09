@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NGO Registration & Document Submission — SevaSetu | ImpactBridge</title>
+  <link rel="stylesheet" href="/css/tokens.css" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+</head>
+<body>
+  <div id="site-header-host"></div>
+  <main class="section-sm">
+    <div class="container" style="max-width:820px;">
+      <div class="card">
+        <h1>NGO Registration & Verification Onboarding</h1>
+        <p class="text-muted">Register your organisation on SevaSetu. Uploading documents starts an administrative review—it never auto-verifies an organisation.</p>
+        <div class="alert alert-warning text-sm">
+          Initial status after profile creation is <strong>Not Submitted</strong>, and moves to <strong>Pending Review</strong> once you upload statutory documents for Super Admin inspection.
+        </div>
+
+        <form id="ngo-reg-form">
+          <div id="ngo-account-fields">
+            <h3>1. Authorised NGO Administrator Account</h3>
+            <div class="grid grid-2">
+              <div class="form-group"><label>Admin Full Name *</label><input id="nr-uname" class="form-control" required /></div>
+              <div class="form-group"><label>Work Email *</label><input id="nr-uemail" class="form-control" type="email" required /></div>
+            </div>
+            <div class="grid grid-2">
+              <div class="form-group"><label>Password (min 8 chars) *</label><input id="nr-upass" class="form-control" type="password" minlength="8" required /></div>
+              <div class="form-group"><label>Phone</label><input id="nr-uphone" class="form-control" /></div>
+            </div>
+          </div>
+
+          <h3>2. Organisation Details</h3>
+          <div class="grid grid-2">
+            <div class="form-group"><label>NGO Legal Name *</label><input id="nr-name" class="form-control" required /></div>
+            <div class="form-group"><label>Primary Social Cause *</label>
+              <select id="nr-cause" class="form-control" required>
+                <option>Education</option><option>Healthcare</option><option>Women empowerment</option>
+                <option>Child welfare</option><option>Animal welfare</option><option>Environment</option>
+                <option>Rural development</option><option>Food distribution</option><option>Disaster relief</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group"><label>Tagline</label><input id="nr-tagline" class="form-control" placeholder="Short 1-line summary" /></div>
+          <div class="form-group"><label>Mission Statement *</label><textarea id="nr-mission" class="form-control" rows="3" required></textarea></div>
+          <div class="grid grid-3">
+            <div class="form-group"><label>Registration Number</label><input id="nr-regno" class="form-control" placeholder="Trust/Society/Sec-8 No." /></div>
+            <div class="form-group"><label>NGO Darpan ID (Optional)</label><input id="nr-darpan" class="form-control" placeholder="e.g., MH/2021/0248811" /></div>
+            <div class="form-group"><label>12A / 80G Status</label><input id="nr-80g" class="form-control" placeholder="e.g., 12A & 80G Active" /></div>
+          </div>
+          <div class="grid grid-3">
+            <div class="form-group"><label>City *</label><input id="nr-city" class="form-control" required /></div>
+            <div class="form-group"><label>State / UT *</label><select id="nr-state" class="form-control" required></select></div>
+            <div class="form-group"><label>Official UPI ID</label><input id="nr-upi" class="form-control" placeholder="ngo.name@bank" /></div>
+          </div>
+          <div class="form-group"><label>Office Address</label><input id="nr-addr" class="form-control" /></div>
+
+          <h3>3. Upload Registration Certificate (Optional now, required for Verified badge)</h3>
+          <div class="grid grid-2">
+            <div class="form-group"><label>Document Type</label><select id="nr-doctype" class="form-control"><option>Registration Certificate</option><option>Trust Deed</option><option>80G / 12A Certificate</option><option>Audit Statement</option></select></div>
+            <div class="form-group"><label>Document File (PDF / JPG / PNG, max 5MB)</label><input id="nr-docfile" class="form-control" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" /></div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-lg">Register NGO & Continue to Dashboard →</button>
+        </form>
+      </div>
+    </div>
+  </main>
+  <div id="site-footer-host"></div>
+  <script src="/js/api.js"></script><script src="/js/auth.js"></script><script src="/js/i18n.js"></script><script src="/js/ui.js"></script><script src="/js/india-states.js"></script><script src="/js/voice-assistant.js"></script><script src="/js/pwa.js"></script>
+  <script>
+    (async function () {
+      const { toast } = window.SevaUI;
+      window.SevaStates.populateStateSelect('nr-state', { placeholder: 'Select State / UT' });
+      const session = await window.SevaAuth.fetchCurrentUser();
+      const acctBlock = document.getElementById('ngo-account-fields');
+      if (session?.user?.role === 'ngo_admin') {
+        acctBlock.classList.add('hidden');
+        acctBlock.querySelectorAll('input').forEach((i) => i.removeAttribute('required'));
+      }
+
+      document.getElementById('ngo-reg-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+          if (!session || session.user.role !== 'ngo_admin') {
+            const reg = await window.SevaAPI.post('/api/auth/register', {
+              name: document.getElementById('nr-uname').value,
+              email: document.getElementById('nr-uemail').value,
+              password: document.getElementById('nr-upass').value,
+              phone: document.getElementById('nr-uphone').value,
+              city: document.getElementById('nr-city').value,
+              state: document.getElementById('nr-state').value,
+              role: 'ngo_admin'
+            });
+            window.SevaAPI.setSession(reg.token, reg.user);
+          }
+          const ngoRes = await window.SevaAPI.post('/api/ngos', {
+            name: document.getElementById('nr-name').value,
+            cause_category: document.getElementById('nr-cause').value,
+            tagline: document.getElementById('nr-tagline').value,
+            mission: document.getElementById('nr-mission').value,
+            registration_number: document.getElementById('nr-regno').value,
+            darpan_id: document.getElementById('nr-darpan').value,
+            pan_80g_status: document.getElementById('nr-80g').value,
+            city: document.getElementById('nr-city').value,
+            state: document.getElementById('nr-state').value,
+            address: document.getElementById('nr-addr').value,
+            upi_id: document.getElementById('nr-upi').value
+          });
+
+          const docFile = document.getElementById('nr-docfile').files[0];
+          if (docFile) {
+            const fd = new FormData();
+            fd.append('ngo_id', ngoRes.ngo.id);
+            fd.append('doc_type', document.getElementById('nr-doctype').value);
+            fd.append('title', `${ngoRes.ngo.name} - ${document.getElementById('nr-doctype').value}`);
+            fd.append('document', docFile);
+            await window.SevaAPI.post('/api/verification/submit', fd);
+          }
+
+          toast('NGO registered successfully!');
+          window.location.href = '/pages/dashboard-ngo.html';
+        } catch (err) { toast(err.message, 'error'); }
+      });
+    })();
+  </script>
+</body>
+</html>
